@@ -1,6 +1,6 @@
 # Enhancer for YT Music
 
-A Chromium extension for music.youtube.com with a dark settings popup.
+A Chromium extension for music.youtube.com with a dark, full-page settings interface.
 
 - **Only thumbnail** covers the player with the current track's artwork and requests Song mode when available.
 - **Avatars** hides user and channel profile images, including comment avatars.
@@ -8,9 +8,9 @@ A Chromium extension for music.youtube.com with a dark settings popup.
 - **Blackout** covers artwork and video with the Enhancer logo and name on black. It takes priority over Only thumbnail.
 - **Hide right panel** hides Up Next, Lyrics, Comments and Related while keeping the player and bottom controls.
 
-The music-note button in the YouTube Music player bar turns Enhancer on or off. The popup power button controls the same setting.
+The music-note button in the YouTube Music player bar turns Enhancer on or off. Click the extension toolbar icon to open Settings. The animated ON/OFF switch controls the same setting.
 
-To adjust volume over the artwork, hold the right mouse button and scroll up or down. A volume indicator appears while adjusting. Normal scrolling remains unchanged when the right button is released.
+Right-click the playing artwork for Loop and Shuffle controls. To adjust volume, hold the right mouse button over the artwork and scroll up or down. A large percentage indicator appears near the top. Normal scrolling remains unchanged when the right button is released.
 
 The artwork layer follows the player’s bounds on each animation frame during minimize and maximize. Artwork swaps as soon as an image is ready. The previous cover stays visible while the next loads. Network speed and available artwork determine the initial load time. YouTube Music controls its media streams, so video may still download when Song mode is unavailable.
 

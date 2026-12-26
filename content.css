@@ -175,3 +175,51 @@ html.ja-hide-other ytmusic-responsive-header-renderer #background img,
 html.ja-hide-other ytmusic-immersive-header-renderer #background img {
   visibility: hidden !important;
 }
+/* Keep cast and account controls aligned with the right edge of the header. */
+html.ja-active ytmusic-nav-bar .right-content,
+html.ja-active ytmusic-nav-bar #right-content {
+  margin-left: auto !important;
+  margin-right: 12px !important;
+  justify-content: flex-end !important;
+}
+.ja-volume-notice {
+  top: 5% !important;
+  bottom: auto !important;
+  padding: 10px 20px !important;
+  font: 700 24px Arial, sans-serif !important;
+  letter-spacing: -.02em;
+}
+.ja-player-toggle.ja-toggle-pulse { animation: ja-pulse .25s ease-out; }
+@keyframes ja-pulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+.ja-art-menu {
+  position: fixed;
+  z-index: 2147483646;
+  display: grid;
+  gap: 3px;
+  min-width: 160px;
+  padding: 6px;
+  border: 1px solid #46484e;
+  border-radius: 10px;
+  background: #25262a;
+  box-shadow: 0 6px 22px #0008;
+  font: 500 14px Arial, sans-serif;
+}
+.ja-art-menu button {
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.ja-art-menu button:hover, .ja-art-menu button:focus-visible { background: #42434a; }
+.ja-art-menu button:disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) {
+  .ja-player-toggle.ja-toggle-pulse { animation: none; }
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enhancer for YT Music · Settings</title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img src="logo.svg" width="44" height="44" alt=""><div><strong>Enhancer</strong><span>for YT Music</span></div></div>
+  <div class="power-group"><span id="power-status">Enabled</span>
+    <button id="power" type="button" role="switch" aria-label="Enable Enhancer" aria-checked="true"><span>ON</span><span>OFF</span></button>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" aria-label="Settings sections">
+    <a class="selected" href="#player"><i>▶</i> Player</a>
+    <a href="#images"><i>▣</i> Images</a>
+    <a href="#layout"><i>▤</i> Layout</a>
+    <a href="#mouse"><i>↕</i> Mouse controls</a>
+  </nav>
+  <main>
+    <div class="intro"><div class="eyebrow">YOUTUBE MUSIC</div><h1>Settings</h1><p>Changes are saved automatically.</p></div>
+    <section id="player">
+      <h2>Player</h2>
+      <div class="grid">
+        <article class="card">
+          <label class="setting"><span><strong>Only thumbnail</strong><small>Replace video with track artwork and prefer Song mode.</small></span><input type="checkbox" role="switch" data-setting="onlyArtwork"></label>
+        </article>
+        <article class="card">
+          <label class="setting"><span><strong>Blackout</strong><small>Show the Enhancer logo on black instead of artwork. Takes priority over Only thumbnail.</small></span><input type="checkbox" role="switch" data-setting="blackout"></label>
+        </article>
+      </div>
+    </section>
+    <section id="images">
+      <h2>Images</h2>
+      <div class="grid">
+        <article class="card">
+          <label class="setting"><span><strong>Avatars</strong><small>Hide user and channel profile pictures.</small></span><input type="checkbox" role="switch" data-setting="avatars"></label>
+        </article>
+        <article class="card">
+          <label class="setting"><span><strong>Other images</strong><small>Hide music thumbnails, banners and header artwork. The player overlay stays available.</small></span><input type="checkbox" role="switch" data-setting="otherImages"></label>
+        </article>
+      </div>
+    </section>
+    <section id="layout">
+      <h2>Layout</h2>
+      <div class="grid">
+        <article class="card">
+          <label class="setting"><span><strong>Hide right panel</strong><small>Hide Up Next, Lyrics, Comments and Related. Keep navigation and playback controls.</small></span><input type="checkbox" role="switch" data-setting="hidePanel"></label>
+        </article>
+      </div>
+    </section>
+    <section id="mouse">
+      <h2>Mouse controls</h2>
+      <div class="grid">
+        <article class="card"><strong>Volume</strong><small>Hold the right mouse button over the playing artwork and scroll up or down to adjust volume.</small></article>
+        <article class="card"><strong>Loop and Shuffle</strong><small>Right-click the playing artwork to open the Loop and Shuffle menu.</small></article>
+      </div>
+    </section>
+    <footer>The music-note button in the player bar toggles Enhancer on or off.</footer>
+  </main>
+</div>
+<script src="options.js"></script>
+</body>
+</html>

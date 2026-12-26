@@ -13,6 +13,8 @@
   let lastGeometry = "";
   let lastSongAttempt = 0;
   let rightHeld = false;
+  let rightScrolled = false;
+  let artworkMenu = null;
   let volumeNotice = null;
   let noticeTimer = 0;
 
@@ -104,6 +106,7 @@
     if (overlay) overlay.remove();
     overlay = picture = volumeNotice = null;
     rightHeld = false;
+    closeArtworkMenu();
     clearTimeout(noticeTimer);
     key = "";
     loaded = false;
@@ -239,13 +242,22 @@
       button.innerHTML = noteIcon;
       button.addEventListener("click", () => {
         settings = { ...settings, active: !settings.active };
+        button.classList.remove("ja-toggle-pulse");
+        void button.offsetWidth;
+        button.classList.add("ja-toggle-pulse");
         applySettings();
         chrome.storage.local.set({ settings });
       });
       const controls = bar.querySelector(".right-controls-buttons, .right-controls, #right-controls");
-      if (controls) controls.prepend(button);
+      if (controls) controls.appendChild(button);
       else bar.appendChild(button);
     }
+    for (const duplicate of bar.querySelectorAll(".ja-player-toggle")) {
+      if (duplicate !== button) duplicate.remove();
+    }
+    const shuffle = bar.querySelector(".shuffle, #shuffle, [aria-label*='Shuffle' i]");
+    const anchor = shuffle?.closest("tp-yt-paper-icon-button, button, [role='button']") || shuffle;
+    if (anchor && anchor !== button && anchor.nextElementSibling !== button) anchor.after(button);
     button.setAttribute("aria-pressed", String(settings.active));
     button.setAttribute("aria-label", settings.active ? "Turn Enhancer off" : "Turn Enhancer on");
     button.title = settings.active ? "Enhancer is on" : "Enhancer is off";
@@ -258,22 +270,105 @@
       event.clientY >= r.top && event.clientY <= r.bottom;
   }
 
+  function closeArtworkMenu() {
+    artworkMenu?.remove();
+    artworkMenu = null;
+  }
+
+  function nativeControl(kind) {
+    const bar = document.querySelector("ytmusic-player-bar");
+    const match = kind === "loop"
+      ? ".repeat, #repeat, [aria-label*='Repeat' i], [title*='Repeat' i]"
+      : ".shuffle, #shuffle, [aria-label*='Shuffle' i], [title*='Shuffle' i]";
+    const found = bar?.querySelector(match);
+    return found?.closest("tp-yt-paper-icon-button, button, [role='button']") || found || null;
+  }
+
+  function controlOn(control, kind) {
+    if (!control) return false;
+    const pressed = control.getAttribute("aria-pressed");
+    if (pressed !== null) return pressed === "true";
+    const label = (control.getAttribute("aria-label") || control.title || "").toLowerCase();
+    if (/\boff\b|disabled|not repeating|not shuffling/.test(label)) return false;
+    if (/\bon\b|repeat all|repeat one|shuffling/.test(label)) return true;
+    return control.classList.contains("style-default-active") ||
+      control.classList.contains("is-active") || control.classList.contains("active");
+  }
+
+  function showArtworkMenu(x, y) {
+    closeArtworkMenu();
+    const menu = document.createElement("div");
+    menu.className = "ja-art-menu";
+    menu.setAttribute("role", "menu");
+    for (const [kind, label] of [["loop", "Loop"], ["shuffle", "Shuffle"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "menuitemcheckbox");
+      const refresh = () => {
+        const control = nativeControl(kind);
+        const on = controlOn(control, kind);
+        button.disabled = !control;
+        button.setAttribute("aria-checked", String(on));
+        button.textContent = label + (control ? (on ? "  ·  On" : "  ·  Off") : "  ·  Unavailable");
+      };
+      refresh();
+      button.addEventListener("click", async () => {
+        const control = nativeControl(kind);
+        if (!control) return;
+        const want = !controlOn(control, kind);
+        // Repeat can cycle through Off, All and One.
+        button.disabled = true;
+        const attempts = kind === "loop" && !want ? 3 : 1;
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          control.click();
+          await new Promise(resolve => setTimeout(resolve, 160));
+          if (controlOn(nativeControl(kind), kind) === want) break;
+        }
+        refresh();
+      });
+      menu.appendChild(button);
+    }
+    document.body.appendChild(menu);
+    artworkMenu = menu;
+    const rect = menu.getBoundingClientRect();
+    menu.style.left = Math.max(4, Math.min(x, innerWidth - rect.width - 4)) + "px";
+    menu.style.top = Math.max(4, Math.min(y, innerHeight - rect.height - 4)) + "px";
+    menu.querySelector("button:not(:disabled)")?.focus();
+  }
+
   document.addEventListener("pointerdown", event => {
+    if (artworkMenu && !artworkMenu.contains(event.target)) closeArtworkMenu();
     if (event.button === 2 && overArtwork(event)) {
       rightHeld = true;
-      event.preventDefault();
+      rightScrolled = false;
     }
   }, true);
-  window.addEventListener("pointerup", event => { if (event.button === 2) rightHeld = false; }, true);
-  window.addEventListener("blur", () => { rightHeld = false; });
+  window.addEventListener("pointerup", event => {
+    if (event.button !== 2) return;
+    if (rightHeld && !rightScrolled && overArtwork(event)) showArtworkMenu(event.clientX, event.clientY);
+    rightHeld = false;
+  }, true);
+  window.addEventListener("blur", () => { rightHeld = false; closeArtworkMenu(); });
   window.addEventListener("pointermove", event => {
     if (rightHeld && !(event.buttons & 2)) rightHeld = false;
+  }, true);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeArtworkMenu();
+    if (artworkMenu && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      const buttons = [...artworkMenu.querySelectorAll("button:not(:disabled)")];
+      if (!buttons.length) return;
+      const index = buttons.indexOf(document.activeElement);
+      buttons[(index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length].focus();
+      event.preventDefault();
+    }
   }, true);
   document.addEventListener("contextmenu", event => {
     if (overArtwork(event)) event.preventDefault();
   }, true);
   document.addEventListener("wheel", event => {
     if (!rightHeld || !overArtwork(event) || !event.deltaY) return;
+    rightScrolled = true;
+    closeArtworkMenu();
     const media = document.querySelector("ytmusic-player video") || document.querySelector("video");
     if (!media) return;
     event.preventDefault();
@@ -294,6 +389,7 @@
 
   function applySettings() {
     const classes = document.documentElement.classList;
+    classes.toggle("ja-active", settings.active);
     classes.toggle("ja-hide-avatars", settings.active && settings.avatars);
     classes.toggle("ja-hide-other", settings.active && settings.otherImages);
     classes.toggle("ja-hide-panel", settings.active && settings.hidePanel);
