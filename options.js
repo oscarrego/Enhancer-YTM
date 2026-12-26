@@ -4,7 +4,7 @@ let settings = { ...defaults };
 function render() {
   const power = document.getElementById("power");
   power.setAttribute("aria-checked", String(settings.active));
-  document.getElementById("power-status").textContent = settings.active ? "Enabled" : "Disabled";
+  power.querySelector(".power-text").textContent = settings.active ? "ON" : "OFF";
   for (const input of switches) input.checked = settings[input.dataset.setting];
   const range = document.getElementById("default-volume");
   range.value = settings.defaultVolume;
@@ -35,9 +35,40 @@ chrome.storage.onChanged.addListener((changes, area) => {
   }
 });
 const links = [...document.querySelectorAll(".sidebar a")];
-for (const link of links) link.addEventListener("click", () => {
-  for (const item of links) item.classList.toggle("selected", item === link);
+const canvas = document.querySelector("main");
+let flashTimer = 0;
+let currentFlash = null;
+function navigateTo(id, smooth = true) {
+  const section = document.getElementById(id);
+  if (!section || !canvas.contains(section)) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const top = canvas.scrollTop + section.getBoundingClientRect().top -
+    canvas.getBoundingClientRect().top - 12;
+  canvas.scrollTo({ top, behavior: smooth && !reduced ? "smooth" : "auto" });
+  for (const link of links) {
+    if (link.hash === "#" + id) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
+  clearTimeout(flashTimer);
+  currentFlash?.classList.remove("section-flash");
+  const flash = () => {
+    currentFlash = section;
+    section.classList.remove("section-flash");
+    void section.offsetWidth;
+    section.classList.add("section-flash");
+  };
+  flashTimer = setTimeout(flash, smooth && !reduced ? 320 : 0);
+}
+for (const link of links) link.addEventListener("click", event => {
+  event.preventDefault();
+  const id = link.hash.slice(1);
+  history.replaceState(null, "", "#" + id);
+  navigateTo(id);
 });
+document.addEventListener("animationend", event => {
+  if (event.target.classList?.contains("section-flash")) event.target.classList.remove("section-flash");
+});
+if (location.hash) requestAnimationFrame(() => navigateTo(location.hash.slice(1), false));
 document.getElementById("default-volume").addEventListener("input", event => {
   settings.defaultVolume = Number(event.target.value);
   save();
