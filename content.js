@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false, volumeStep: 5, useDefaultVolume: false, defaultVolume: 50 };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -15,6 +15,9 @@
   let rightHeld = false;
   let rightScrolled = false;
   let artworkMenu = null;
+  let miniWindow = null;
+  let miniView = null;
+  let lastVolumeMedia = null;
   let volumeNotice = null;
   let noticeTimer = 0;
 
@@ -295,28 +298,116 @@
       control.classList.contains("is-active") || control.classList.contains("active");
   }
 
+  const menuIcons = {
+    loop: '<path d="m17 2 4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4m14-1v3a2 2 0 0 1-2 2H3"/>',
+    shuffle: '<path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-3 5-6m2-3c2-3 3-3 5-3h3m-4-4 4 4-4 4"/>',
+    mini: '<rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="7" rx="1"/>',
+    copy: '<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>',
+    check: '<path d="m4 12 5 5L20 6"/>'
+  };
+  function menuIcon(name) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + menuIcons[name] + '</svg>';
+  }
+
+  function currentMedia() {
+    return document.querySelector("ytmusic-player video") || document.querySelector("video");
+  }
+
+  function musicUrl() {
+    const id = new URL(location.href).searchParams.get("v");
+    if (/^[A-Za-z0-9_-]{11}$/.test(id || "")) return "https://music.youtube.com/watch?v=" + id;
+    const link = document.querySelector("ytmusic-player-bar a[href*='watch?v=']");
+    if (!link) return "";
+    const url = new URL(link.href, location.href);
+    const linkedId = url.searchParams.get("v");
+    return /^[A-Za-z0-9_-]{11}$/.test(linkedId || "") ? "https://music.youtube.com/watch?v=" + linkedId : "";
+  }
+
+  function barAction(selector) {
+    const el = document.querySelector("ytmusic-player-bar " + selector);
+    if (el) el.click();
+  }
+
+  function syncMiniPlayer() {
+    if (!miniWindow || miniWindow.closed || !miniView) return;
+    const metadata = navigator.mediaSession?.metadata;
+    const title = document.querySelector("ytmusic-player-bar .title")?.textContent?.trim();
+    miniView.title.textContent = title || metadata?.title || "Now playing";
+    miniView.artist.textContent = metadata?.artist || "";
+    const image = picture?.currentSrc || picture?.src ||
+      document.querySelector("ytmusic-player-bar img")?.currentSrc;
+    if (image && miniView.image.src !== image) miniView.image.src = image;
+    miniView.play.textContent = currentMedia()?.paused ? "Play" : "Pause";
+  }
+
+  async function openMiniPlayer() {
+    if (miniWindow && !miniWindow.closed) { miniWindow.focus(); return; }
+    if (!window.documentPictureInPicture) {
+      barAction(".toggle-player-page-button, #toggle-player-page-button");
+      return;
+    }
+    try {
+      miniWindow = await window.documentPictureInPicture.requestWindow({ width: 340, height: 390 });
+      const doc = miniWindow.document;
+      const style = doc.createElement("style");
+      style.textContent = "body{margin:0;padding:14px;background:#18191c;color:#fff;font:14px Arial,sans-serif;display:grid;gap:9px}img{width:100%;aspect-ratio:1;object-fit:contain;background:#080808;border-radius:10px}strong,small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}small{color:#aaa}div{display:flex;justify-content:center;gap:8px}button{background:#333;color:white;border:0;border-radius:18px;padding:8px 14px;cursor:pointer}";
+      doc.head.appendChild(style);
+      const image = doc.createElement("img"); image.alt = "Track artwork";
+      const title = doc.createElement("strong"), artist = doc.createElement("small");
+      const controls = doc.createElement("div");
+      const previous = doc.createElement("button"), play = doc.createElement("button"), next = doc.createElement("button");
+      previous.textContent = "Previous"; next.textContent = "Next";
+      previous.onclick = () => barAction(".previous-button, #previous-button, [aria-label='Previous']");
+      next.onclick = () => barAction(".next-button, #next-button, [aria-label='Next']");
+      play.onclick = () => barAction("#play-pause-button, .play-pause-button");
+      controls.append(previous, play, next);
+      doc.body.append(image, title, artist, controls);
+      miniView = { image, title, artist, play };
+      miniWindow.addEventListener("pagehide", () => { miniWindow = null; miniView = null; }, { once: true });
+      syncMiniPlayer();
+    } catch (_) {
+      barAction(".toggle-player-page-button, #toggle-player-page-button");
+    }
+  }
+
+  async function copyMusicUrl(button) {
+    const url = musicUrl();
+    if (!url) { button.querySelector("span").textContent = "URL unavailable"; return; }
+    try {
+      await navigator.clipboard.writeText(url);
+      button.querySelector("span").textContent = "Copied";
+      setTimeout(closeArtworkMenu, 700);
+    } catch (_) {
+      button.querySelector("span").textContent = "Could not copy";
+    }
+  }
+
   function showArtworkMenu(x, y) {
     closeArtworkMenu();
     const menu = document.createElement("div");
     menu.className = "ja-art-menu";
     menu.setAttribute("role", "menu");
-    for (const [kind, label] of [["loop", "Loop"], ["shuffle", "Shuffle"]]) {
+    for (const [kind, label] of [["loop", "Loop"], ["shuffle", "Shuffle"], ["mini", "Miniplayer"], ["copy", "Copy music URL"]]) {
       const button = document.createElement("button");
       button.type = "button";
-      button.setAttribute("role", "menuitemcheckbox");
+      const toggle = kind === "loop" || kind === "shuffle";
+      button.setAttribute("role", toggle ? "menuitemcheckbox" : "menuitem");
+      button.innerHTML = menuIcon(kind) + "<span>" + label + "</span><i></i>";
       const refresh = () => {
+        if (!toggle) return;
         const control = nativeControl(kind);
         const on = controlOn(control, kind);
         button.disabled = !control;
         button.setAttribute("aria-checked", String(on));
-        button.textContent = label + (control ? (on ? "  ·  On" : "  ·  Off") : "  ·  Unavailable");
+        button.querySelector("i").innerHTML = on ? menuIcon("check") : "";
       };
       refresh();
       button.addEventListener("click", async () => {
+        if (kind === "mini") { closeArtworkMenu(); await openMiniPlayer(); return; }
+        if (kind === "copy") { await copyMusicUrl(button); return; }
         const control = nativeControl(kind);
         if (!control) return;
         const want = !controlOn(control, kind);
-        // Repeat can cycle through Off, All and One.
         button.disabled = true;
         const attempts = kind === "loop" && !want ? 3 : 1;
         for (let attempt = 0; attempt < attempts; attempt++) {
@@ -375,7 +466,7 @@
     event.stopPropagation();
     const delta = event.deltaMode === 1 ? event.deltaY * 16 :
       event.deltaMode === 2 ? event.deltaY * 100 : event.deltaY;
-    const step = Math.min(0.08, Math.max(0.01, Math.abs(delta) / 2000));
+    const step = Math.min(.2, Math.max(.01, (settings.volumeStep / 100) * Math.min(2, Math.abs(delta) / 100)));
     media.volume = Math.max(0, Math.min(1, media.volume + (delta < 0 ? step : -step)));
     if (delta < 0 && media.muted) media.muted = false;
     const volume = media.muted ? 0 : Math.round(media.volume * 100);
@@ -386,6 +477,14 @@
       noticeTimer = setTimeout(() => volumeNotice?.classList.remove("visible"), 700);
     }
   }, { capture: true, passive: false });
+
+  function applyDefaultVolume() {
+    if (!settings.active || !settings.useDefaultVolume) { lastVolumeMedia = null; return; }
+    const media = currentMedia();
+    if (!media || media === lastVolumeMedia) return;
+    media.volume = Math.max(0, Math.min(100, Number(settings.defaultVolume) || 0)) / 100;
+    lastVolumeMedia = media;
+  }
 
   function applySettings() {
     const classes = document.documentElement.classList;
@@ -398,6 +497,8 @@
   }
 
   function update() {
+    syncMiniPlayer();
+    applyDefaultVolume();
     ensurePlayerButton();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
@@ -436,6 +537,9 @@
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.settings) {
+      if (changes.settings.oldValue?.defaultVolume !== changes.settings.newValue?.defaultVolume ||
+          changes.settings.oldValue?.useDefaultVolume !== changes.settings.newValue?.useDefaultVolume)
+        lastVolumeMedia = null;
       settings = { ...defaults, ...changes.settings.newValue };
       applySettings();
     }

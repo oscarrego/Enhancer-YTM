@@ -155,3 +155,57 @@ footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border
 @media (prefers-reduced-motion: reduce) {
   *, *::after, *::before { transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* The settings canvas scrolls independently of the header and navigation. */
+body {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.topbar { position: static; flex: none; }
+.layout {
+  flex: 1;
+  min-height: 0;
+  margin: 20px auto 24px;
+  align-items: stretch;
+}
+.sidebar {
+  position: static;
+  align-content: start;
+  overflow: auto;
+}
+main {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+section { scroll-margin-top: 16px; }
+.volume-card .setting { height: auto; }
+.range-row, .select-row, .backup-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.range-row input { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.range-row output { min-width: 38px; font-variant-numeric: tabular-nums; }
+.select-row select, .backup-actions button {
+  color: #f3f3f5;
+  background: #383a40;
+  border: 1px solid #53555d;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font: inherit;
+}
+.backup-actions button { border-radius: 20px; cursor: pointer; padding: 8px 15px; }
+.backup-actions button:hover { background: #494b52; }
+@media (max-width: 760px) {
+  .layout { grid-template-rows: auto minmax(0, 1fr); margin: 12px auto; }
+  .sidebar { display: flex; overflow-x: auto; }
+}
+.sidebar { align-self: start; max-height: 100%; }
+@media (max-width: 760px) {
+  .sidebar { align-self: stretch; max-height: none; }
+}

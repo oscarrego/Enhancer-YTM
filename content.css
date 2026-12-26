@@ -223,3 +223,29 @@ html.ja-active ytmusic-nav-bar #right-content {
 @media (prefers-reduced-motion: reduce) {
   .ja-player-toggle.ja-toggle-pulse { animation: none; }
 }
+/* Artwork context menu */
+.ja-art-menu {
+  min-width: 210px;
+  padding: 6px;
+  gap: 1px;
+  background: #3c3c3e;
+  border: 1px solid #535356;
+  border-radius: 9px;
+}
+.ja-art-menu button {
+  display: grid;
+  grid-template-columns: 22px 1fr 18px;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 8px 10px;
+  color: #f4f4f4;
+  font: 600 14px Arial, sans-serif;
+}
+.ja-art-menu button > svg, .ja-art-menu button > i svg {
+  width: 21px;
+  height: 21px;
+}
+.ja-art-menu button > i { display: grid; place-items: center; }
+.ja-art-menu button > i svg { width: 17px; height: 17px; }
+.ja-art-menu button:hover, .ja-art-menu button:focus-visible { background: #555558; }

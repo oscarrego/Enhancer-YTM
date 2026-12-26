@@ -18,7 +18,8 @@
     <a class="selected" href="#player"><i>▶</i> Player</a>
     <a href="#images"><i>▣</i> Images</a>
     <a href="#layout"><i>▤</i> Layout</a>
-    <a href="#mouse"><i>↕</i> Mouse controls</a>
+    <a href="#mouse"><i>↕</i> Mouse & volume</a>
+    <a href="#backup"><i>⇩</i> Backup</a>
   </nav>
   <main>
     <div class="intro"><div class="eyebrow">YOUTUBE MUSIC</div><h1>Settings</h1><p>Changes are saved automatically.</p></div>
@@ -48,15 +49,30 @@
       <h2>Layout</h2>
       <div class="grid">
         <article class="card">
-          <label class="setting"><span><strong>Hide right panel</strong><small>Hide Up Next, Lyrics, Comments and Related. Keep navigation and playback controls.</small></span><input type="checkbox" role="switch" data-setting="hidePanel"></label>
+          <label class="setting"><span><strong>Cinema mode</strong><small>Hide Up Next, Lyrics, Comments and Related. Keep navigation and playback controls.</small></span><input type="checkbox" role="switch" data-setting="hidePanel"></label>
         </article>
       </div>
     </section>
     <section id="mouse">
-      <h2>Mouse controls</h2>
+      <h2>Mouse & volume</h2>
       <div class="grid">
-        <article class="card"><strong>Volume</strong><small>Hold the right mouse button over the playing artwork and scroll up or down to adjust volume.</small></article>
-        <article class="card"><strong>Loop and Shuffle</strong><small>Right-click the playing artwork to open the Loop and Shuffle menu.</small></article>
+        <article class="card volume-card">
+          <label class="setting"><span><strong>Default volume</strong><small>Apply when a new player opens.</small></span><input type="checkbox" role="switch" data-setting="useDefaultVolume"></label>
+          <div class="range-row"><input id="default-volume" type="range" min="0" max="100" step="1" aria-label="Default volume"><output id="volume-value">50%</output></div>
+          <label class="select-row">Wheel step <select id="volume-step">
+            <option value="1">1%</option><option value="2">2%</option><option value="5">5%</option><option value="10">10%</option><option value="20">20%</option>
+          </select></label>
+          <small>Hold right-click over the artwork and scroll to change volume.</small>
+        </article>
+        <article class="card"><strong>Artwork menu</strong><small>Right-click the playing artwork for Loop, Shuffle, Miniplayer and Copy music URL.</small></article>
+      </div>
+    </section>
+    <section id="backup">
+      <h2>Backup</h2>
+      <div class="card backup-card"><strong>Settings backup</strong><small>Save or restore your settings as a JSON file.</small>
+        <div class="backup-actions"><button id="export" type="button">Export</button><button id="import" type="button">Import</button>
+          <input id="backup-file" type="file" accept=".json,application/json" hidden></div>
+        <small id="backup-status" aria-live="polite"></small>
       </div>
     </section>
     <footer>The music-note button in the player bar toggles Enhancer on or off.</footer>
