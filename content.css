@@ -379,3 +379,23 @@ html.ja-active ytmusic-player-bar:has(.ja-native-volume) #volume-slider {
 @media (prefers-reduced-motion: reduce) {
   .ja-native-volume input::-webkit-slider-thumb { transition: none; }
 }
+
+.ja-menu-filtered { display: none !important; }
+html.ja-native-mini-locked ytmusic-player-page {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.ja-toast {
+  position: fixed;
+  z-index: 2147483647;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: #303136;
+  color: white;
+  font: 500 14px Arial, sans-serif;
+  box-shadow: 0 3px 12px #0007;
+  pointer-events: none;
+}

@@ -13,9 +13,11 @@ A Chromium extension for customizing the YouTube Music player.
 - **Avatars** - hide user and channel profile pictures.
 - **Other images** - hide music thumbnails, banners and header artwork.
 - **Cinema mode** - hide the right-hand panel while keeping navigation and player controls visible.
-- **Artwork controls** - right-click the playing artwork for repeat, shuffle, miniplayer and Copy music URL. The docked miniplayer stays in the bottom-right corner when you change tracks until you expand it.
+- **Quick Actions** - right-click the playing artwork for repeat, shuffle, miniplayer and Copy music URL. The docked miniplayer stays in the bottom-right corner when you change tracks until you expand it.
 - **Volume** - optionally hold the right mouse button over the artwork and scroll to adjust the same volume used by the player.
 - **Quick toggle** - switch Enhancer on or off from its music-note button in the player.
+- **Player menu** - keep Add to queue, Download, Save to playlist, Share and Report in the player’s three-dot menu.
+- **Download handoff** - optionally open a configured app or website and copy the track URL for manual use.
 - **Settings backup** - export and import settings as JSON.
 
 ## Installation

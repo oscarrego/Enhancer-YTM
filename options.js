@@ -1,9 +1,12 @@
-const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true };
+const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, externalDownload: false, downloadSite: "" };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
   const power = document.getElementById("power");
   power.setAttribute("aria-checked", String(settings.active));
+  const site = document.getElementById("download-site");
+  site.value = settings.downloadSite;
+  site.disabled = !settings.active;
   for (const input of switches) {
     input.checked = settings[input.dataset.setting];
     input.disabled = !settings.active;
@@ -23,6 +26,25 @@ document.getElementById("power").addEventListener("click", () => {
 });
 for (const input of switches) input.addEventListener("change", () => {
   settings[input.dataset.setting] = input.checked;
+  save();
+});
+function validDownloadSite(value) {
+  try {
+    const url = new URL(value);
+    return ["https:", "http:"].includes(url.protocol) ? url.href : "";
+  } catch (_) { return ""; }
+}
+const downloadSite = document.getElementById("download-site");
+downloadSite.addEventListener("change", () => {
+  const value = downloadSite.value.trim();
+  const valid = validDownloadSite(value);
+  if (value && !valid) {
+    document.getElementById("download-status").textContent = "Enter a valid HTTP or HTTPS URL.";
+    downloadSite.value = settings.downloadSite;
+    return;
+  }
+  settings.downloadSite = valid;
+  document.getElementById("download-status").textContent = valid ? "App URL saved." : "No app URL configured.";
   save();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -90,6 +112,7 @@ fileInput.addEventListener("change", async () => {
     for (const [key, value] of Object.entries(defaults)) {
       const candidate = data.settings[key];
       if (typeof value === "boolean" && typeof candidate === "boolean") restored[key] = candidate;
+      if (key === "downloadSite" && typeof candidate === "string") restored[key] = validDownloadSite(candidate);
     }
     settings = restored;
     save();

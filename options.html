@@ -23,9 +23,11 @@
 <div class="layout">
   <nav class="sidebar" aria-label="Settings sections">
     <a href="#player"><svg><use href="#i-player"/></svg>Player</a>
-    <a href="#images"><svg><use href="#i-images"/></svg>Image visibility</a>
+    <a href="#images"><svg><use href="#i-images"/></svg>Illustration visibility</a>
     <a href="#layout"><svg><use href="#i-layout"/></svg>Layout</a>
     <a href="#mouse"><svg><use href="#i-mouse"/></svg>Volume</a>
+    <a href="#quick-actions"><svg><use href="#i-player"/></svg>Quick Actions</a>
+    <a href="#downloads"><svg><use href="#i-backup"/></svg>Download handoff</a>
     <a href="#backup"><svg><use href="#i-backup"/></svg>Backup</a>
   </nav>
   <main tabindex="-1">
@@ -36,7 +38,7 @@
         <label class="setting"><input type="checkbox" data-setting="blackout"><span><strong>Blackout</strong><small>Show the Enhancer logo on black instead of artwork.</small></span></label>
       </section>
       <section id="images" class="panel">
-        <h2>Image visibility</h2>
+        <h2>Illustration visibility</h2>
         <label class="setting"><input type="checkbox" data-setting="avatars"><span><strong>Avatars</strong><small>Hide user and channel profile pictures.</small></span></label>
         <label class="setting"><input type="checkbox" data-setting="otherImages"><span><strong>Other images</strong><small>Hide music thumbnails, banners and header artwork.</small></span></label>
       </section>
@@ -48,9 +50,16 @@
         <h2>Volume</h2>
         <label class="setting"><input type="checkbox" data-setting="artworkVolume"><span><strong>Right-click volume control</strong><small>Hold right-click and scroll over the artwork to adjust volume.</small></span></label>
       </section>
-      <section class="panel">
-        <h2>Artwork menu</h2>
+      <section id="quick-actions" class="panel">
+        <h2>Quick Actions</h2>
         <small>Right-click the playing artwork for Loop, Shuffle, Miniplayer and Copy music URL.</small>
+      </section>
+      <section id="downloads" class="panel">
+        <h2>Download handoff</h2>
+        <label class="setting"><input type="checkbox" data-setting="externalDownload"><span><strong>Use an external app</strong><small>Replace Download with opening your chosen app and copying the music URL.</small></span></label>
+        <label class="download-url-label" for="download-site">App or website URL</label>
+        <input id="download-site" type="url" placeholder="https://example.com" autocomplete="off">
+        <small id="download-status" aria-live="polite">Choose a trusted app that supports your own or authorized music.</small>
       </section>
       <section id="backup" class="panel">
         <h2>Backup</h2>
