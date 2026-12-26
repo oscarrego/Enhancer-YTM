@@ -1,4 +1,4 @@
-const defaults = { master: true, video: true, thumbnails: false, avatars: false,
+const defaults = { master: true, video: true, onlyArtwork: true, avatars: false,
   otherImages: false };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };

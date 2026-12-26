@@ -1,4 +1,3 @@
-/* A separate layer stays above the player even when its video container changes. */
 .ja-cover {
   position: fixed !important;
   display: none;
@@ -19,19 +18,22 @@
   object-position: center !important;
   pointer-events: none !important;
 }
-
-/* List artwork, account images and page banners can be hidden independently.
-   The cover overlay is outside these YouTube Music renderers. */
-html.ja-hide-thumbnails ytmusic-thumbnail-renderer img,
-html.ja-hide-thumbnails ytmusic-responsive-list-item-renderer .thumbnail img,
-html.ja-hide-thumbnails ytmusic-two-row-item-renderer .thumbnail img {
-  visibility: hidden !important;
+.ja-cover.ja-logo-cover > img {
+  position: absolute !important;
+  width: 55% !important;
+  height: 55% !important;
+  left: 22.5% !important;
+  top: 22.5% !important;
 }
 html.ja-hide-avatars ytmusic-profile-icon img,
 html.ja-hide-avatars ytmusic-app #avatar img,
 html.ja-hide-avatars ytmusic-app img#avatar,
 html.ja-hide-avatars ytmusic-app .avatar img,
-html.ja-hide-avatars ytmusic-app .channel-avatar img {
+html.ja-hide-avatars ytmusic-app .channel-avatar img,
+html.ja-hide-avatars ytmusic-settings-button img,
+html.ja-hide-avatars ytmusic-account-item-renderer img,
+html.ja-hide-avatars ytmusic-compact-link-renderer .avatar,
+html.ja-hide-avatars ytmusic-artist-thumbnail-renderer img {
   visibility: hidden !important;
 }
 html.ja-hide-other ytmusic-visual-header-renderer img,
@@ -39,19 +41,6 @@ html.ja-hide-other ytmusic-immersive-header-renderer img,
 html.ja-hide-other ytmusic-detail-header-renderer .background img,
 html.ja-hide-other ytmusic-detail-header-renderer .background,
 html.ja-hide-other ytmusic-responsive-header-renderer .background {
-  visibility: hidden !important;
-}
-/* The Up Next queue uses its own renderer, separate from browse lists. */
-html.ja-hide-thumbnails ytmusic-player-queue-item img,
-html.ja-hide-thumbnails ytmusic-playlist-panel-video-renderer img,
-html.ja-hide-thumbnails ytmusic-playlist-shelf-renderer .thumbnail img,
-html.ja-hide-thumbnails ytmusic-shelf-renderer .thumbnail img {
-  visibility: hidden !important;
-}
-html.ja-hide-avatars ytmusic-settings-button img,
-html.ja-hide-avatars ytmusic-account-item-renderer img,
-html.ja-hide-avatars ytmusic-compact-link-renderer .avatar,
-html.ja-hide-avatars ytmusic-artist-thumbnail-renderer img {
   visibility: hidden !important;
 }
 html.ja-hide-other ytmusic-detail-header-renderer .background-container,

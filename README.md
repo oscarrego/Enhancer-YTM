@@ -3,12 +3,12 @@
 A Chromium extension for music.youtube.com. Open the toolbar popup for the classic settings panel.
 
 - **YouTube Music** enables or disables all settings.
-- **Hide thumbnails** hides track and album images in lists.
-- **Video** replaces the player picture with track artwork and selects Song when available.
-- **Avatars** hides user and channel profile images.
+- **Only thumbnails** shows the current track’s high-resolution artwork over the player. When off, the original Music Mode logo is shown while Video is enabled.
+- **Video** covers the player and selects Song when YouTube Music offers the Song/Video selector.
+- **Avatars** hides supported user and channel profile images.
 - **Other images** hides supported page banners and header artwork.
 
-Artwork requests larger versions first and swaps images as they become available. The site controls which media streams it downloads. When Song mode is unavailable, video may continue playing behind the cover.
+Only thumbnails and Video can be enabled independently. With both off, the normal player is visible. The site controls its media streams. If Song mode is unavailable, video may still download and decode behind the cover.
 
 ## Install
 
