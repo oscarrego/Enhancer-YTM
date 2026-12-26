@@ -3,8 +3,7 @@ const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
   const power = document.getElementById("power");
-  power.setAttribute("aria-pressed", String(settings.active));
-  power.textContent = settings.active ? "On" : "Off";
+  power.setAttribute("aria-checked", String(settings.active));
   for (const input of switches) {
     input.checked = settings[input.dataset.setting];
   }

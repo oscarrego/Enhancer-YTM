@@ -157,9 +157,40 @@
       probe.src = url;
     });
   }
+  // The overlay lives outside the site player. Limit it to the usable content
+  // area so it cannot cover navigation, the guide, or the playback controls.
+  function safePlayerRect(rect) {
+    let left = 0, top = 0, right = innerWidth, bottom = innerHeight;
+    for (const nav of document.querySelectorAll("ytmusic-nav-bar")) {
+      const r = visibleRect(nav);
+      if (r && r.top < innerHeight * .2) top = Math.max(top, r.bottom);
+    }
+    for (const bar of document.querySelectorAll("ytmusic-player-bar")) {
+      const r = visibleRect(bar);
+      if (r && r.top > innerHeight * .5) bottom = Math.min(bottom, r.top);
+    }
+    for (const guide of document.querySelectorAll(
+      "#mini-guide, ytmusic-guide-renderer, tp-yt-app-drawer#guide"
+    )) {
+      const r = visibleRect(guide);
+      if (r && r.left < innerWidth * .15 && r.width < innerWidth * .4)
+        left = Math.max(left, r.right);
+    }
+    if (!settings.hidePanel) {
+      const main = visibleRect(document.querySelector("ytmusic-player-page #main-panel"));
+      if (main && main.width >= 100) right = Math.min(right, main.right);
+    }
+    const x = Math.max(rect.left, left);
+    const y = Math.max(rect.top, top);
+    const r = Math.min(rect.right, right);
+    const b = Math.min(rect.bottom, bottom);
+    return r > x && b > y ? { left: x, top: y, width: r - x, height: b - y } : null;
+  }
+
   function position() {
     if (!enabled || !overlay) return;
-    const rect = playerRect();
+    const raw = playerRect();
+    const rect = raw && safePlayerRect(raw);
     if (!rect) {
       overlay.style.display = "none";
       return;

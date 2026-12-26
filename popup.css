@@ -14,5 +14,20 @@ input::after { content: ""; position: absolute; width: 20px; height: 20px; left:
 input:checked { background: #9d3943; }
 input:checked::after { left: 16px; background: #ff5262; }
 input:focus-visible { outline: 2px solid #ff8290; outline-offset: 4px; }
-#power { margin-left: auto; border: 1px solid #555; border-radius: 16px; padding: 5px 10px; color: #eee; background: #333; cursor: pointer; }
-#power[aria-pressed="true"] { background: #a90023; border-color: #ff0033; }
+#power {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: #dadada;
+  color: #444;
+  font: 700 11px Arial, sans-serif;
+  cursor: pointer;
+}
+#power span { margin: 0; padding: 7px 6px; color: inherit; font: inherit; }
+#power[aria-checked="true"] .power-on { background: #00c800; color: #000; }
+#power[aria-checked="false"] .power-off { background: #ff5262; color: #111; }
+#power:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

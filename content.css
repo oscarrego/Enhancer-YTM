@@ -129,11 +129,15 @@ html.ja-hide-panel ytmusic-player-page #player-page {
   --ytmusic-player-page-side-panel-width: 0% !important;
   --ytmusic-player-page-content-gap: 0px !important;
 }
-html.ja-hide-panel ytmusic-player-page #main-panel,
-html.ja-hide-panel ytmusic-player-page #player {
-  width: 100% !important;
+html.ja-hide-panel ytmusic-player-page #main-panel {
   max-width: 100% !important;
-  flex: 1 1 100% !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html.ja-hide-panel ytmusic-player-page #player {
+  max-width: 100% !important;
+  max-height: calc(100dvh - 160px) !important;
+  margin-inline: auto !important;
 }
 html.ja-hide-avatars ytmusic-app [id*="avatar" i] img,
 html.ja-hide-avatars ytmusic-app [id*="author-thumbnail" i] img,
