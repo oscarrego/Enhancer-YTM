@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -125,6 +125,10 @@
     volumeNotice = document.createElement("span");
     volumeNotice.className = "ja-volume-notice";
     overlay.appendChild(volumeNotice);
+    const brand = document.createElement("div");
+    brand.className = "ja-blackout-brand";
+    brand.innerHTML = noteIcon + '<span>Enhancer<small>for YouTube Music</small></span>';
+    overlay.appendChild(brand);
     document.body.appendChild(overlay);
   }
 
@@ -261,7 +265,8 @@
     const classes = document.documentElement.classList;
     classes.toggle("ja-hide-avatars", settings.active && settings.avatars);
     classes.toggle("ja-hide-other", settings.active && settings.otherImages);
-    enabled = settings.active && settings.onlyArtwork;
+    classes.toggle("ja-hide-panel", settings.active && settings.hidePanel);
+    enabled = settings.active && (settings.onlyArtwork || settings.blackout);
     update();
   }
 
@@ -270,6 +275,13 @@
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
     ensureOverlay();
+    overlay.classList.toggle("ja-blackout", settings.blackout);
+    if (settings.blackout) {
+      if (key) { generation++; key = ""; }
+      position();
+      schedulePosition();
+      return;
+    }
     const urls = sources();
     const newKey = JSON.stringify(urls);
     if (newKey !== key) {

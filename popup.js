@@ -1,4 +1,4 @@
-const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false };
+const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
