@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, externalDownload: false, downloadSite: "" };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, externalDownload: false, downloadSite: "" };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -15,11 +15,6 @@
   let rightHeld = false;
   let rightScrolled = false;
   let artworkMenu = null;
-  let miniWindow = null;
-  let miniView = null;
-  let lastMiniCollapse = 0;
-  let nativeMiniLocked = false;
-  let dockCheckTimer = 0;
   let siteVolume = null;
   let volumeControl = null;
   let wheelRemainder = 0;
@@ -394,175 +389,23 @@
     if (el) el.click();
   }
 
-  const miniKey = "enhancer-ytm-docked";
-  function rememberMini(docked) {
-    try {
-      if (docked) sessionStorage.setItem(miniKey, "1");
-      else sessionStorage.removeItem(miniKey);
-    } catch (_) {}
-  }
-
-  function nativePlayerExpanded() {
+  function playerPageToggle() {
     const bar = document.querySelector("ytmusic-player-bar");
-    const toggle = bar?.querySelector("[aria-label*='player page' i]") ||
+    return bar?.querySelector("[aria-label*='player page' i]") ||
       bar?.querySelector(".toggle-player-page-button, #toggle-player-page-button");
-    if (!toggle) return null;
-    const expanded = toggle.getAttribute("aria-expanded");
-    const label = [toggle.getAttribute("aria-label"), toggle.title, toggle.textContent].join(" ").toLowerCase();
-    if (expanded === "true" || /close player page|collapse|minimize|minimise/.test(label)) return true;
-    if (expanded === "false" || /expand|open player|maximize|maximise/.test(label)) return false;
-    const layout = document.querySelector("ytmusic-app-layout");
-    if (layout) return layout.hasAttribute("player-page-open");
-    return null;
-  }
-
-  function setNativePlayerExpanded(want) {
-    const state = nativePlayerExpanded();
-    if (state === null || state === want) return;
-    const bar = document.querySelector("ytmusic-player-bar");
-    const toggle = bar?.querySelector("[aria-label*='player page' i]") ||
-      bar?.querySelector(".toggle-player-page-button, #toggle-player-page-button");
-    const target = toggle?.matches("button, [role='button']") ? toggle :
-      toggle?.querySelector("button, [role='button']") || toggle;
-    target?.click();
-  }
-
-  let artMotion = null;
-  function artBounds(img, ratio = 0) {
-    if (!img?.isConnected) return null;
-    const r = img.getBoundingClientRect();
-    const aspect = ratio || (img.naturalWidth / img.naturalHeight);
-    if (!r.width || !r.height || !Number.isFinite(aspect) || aspect <= 0) return null;
-    const width = Math.min(r.width, r.height * aspect), height = width / aspect;
-    return { left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2, width, height };
-  }
-
-  function moveArtwork(from, to, image, destination) {
-    if (artMotion) artMotion();
-    if (!from || !to || !image || !destination || !Element.prototype.animate ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const clone = document.createElement("img");
-    clone.src = image;
-    clone.className = "ja-art-flight";
-    Object.assign(clone.style, {
-      left: from.left + "px", top: from.top + "px",
-      width: from.width + "px", height: from.height + "px"
-    });
-    document.body.appendChild(clone);
-    const oldOpacity = destination.style.opacity;
-    destination.style.opacity = "0";
-    const animation = clone.animate([
-      { transform: "translate(0,0) scale(1,1)" },
-      { transform: "translate(" + (to.left - from.left) + "px," + (to.top - from.top) +
-        "px) scale(" + (to.width / from.width) + "," + (to.height / from.height) + ")" }
-    ], { duration: 280, easing: "cubic-bezier(.2,.75,.25,1)", fill: "both" });
-    const cleanup = () => {
-      animation.cancel();
-      clone.remove();
-      destination.style.opacity = oldOpacity;
-      if (artMotion === cleanup) artMotion = null;
-    };
-    artMotion = cleanup;
-    animation.finished.then(cleanup, cleanup);
-  }
-
-  function updateVideoMask() {
-    document.documentElement.classList.toggle("ja-mask-video",
-      !!(settings.active && (settings.onlyArtwork || settings.blackout || miniWindow || nativeMiniLocked)));
-  }
-
-  function closeMiniPlayer(restore = true) {
-    const image = miniView?.image;
-    const from = artBounds(image);
-    const src = image?.currentSrc || image?.src;
-    if (artMotion) artMotion();
-    if (restore) setNativeMiniLock(false);
-    miniWindow?.remove();
-    miniWindow = miniView = null;
-    document.documentElement.classList.remove("ja-mini-docked");
-    rememberMini(false);
-    updateVideoMask();
-    if (restore) {
-      setNativePlayerExpanded(true);
-      const deadline = performance.now() + 400;
-      function returnArtwork() {
-        if (miniWindow || !settings.active || !from) return;
-        position();
-        const to = artBounds(picture);
-        if (to && to.width > 100 && overlay?.style.display === "block") moveArtwork(from, to, src, picture);
-        else if (performance.now() < deadline) requestAnimationFrame(returnArtwork);
-      }
-      requestAnimationFrame(returnArtwork);
-    }
-  }
-
-  function syncMiniPlayer() {
-    if (!miniWindow?.isConnected || !miniView) return;
-    // YouTube Music may reopen its player on track navigation.
-    if (nativePlayerExpanded() === true && Date.now() - lastMiniCollapse > 150) {
-      lastMiniCollapse = Date.now();
-      setNativePlayerExpanded(false);
-    }
-    const metadata = navigator.mediaSession?.metadata;
-    const title = document.querySelector("ytmusic-player-bar .title")?.textContent?.trim();
-    miniView.title.textContent = title || metadata?.title || "Now playing";
-    miniView.artist.textContent = metadata?.artist || "";
-    const image = (loaded && picture?.src) ||
-      document.querySelector("ytmusic-player-bar img")?.currentSrc || metadata?.artwork?.at(-1)?.src;
-    if (image && miniView.image.src !== image) miniView.image.src = image;
-    miniView.play.textContent = currentMedia()?.paused ? "Play" : "Pause";
-    const bar = document.querySelector("ytmusic-player-bar")?.getBoundingClientRect();
-    const bottom = bar && bar.top > innerHeight * .5 ? innerHeight - bar.top + 12 : 84;
-    miniWindow.style.bottom = Math.max(12, bottom) + "px";
   }
 
   function openMiniPlayer() {
-    if (miniWindow?.isConnected) return;
-    const from = artBounds(picture);
-    const src = picture?.currentSrc || picture?.src;
-    const ratio = picture?.naturalWidth / picture?.naturalHeight;
-    setNativeMiniLock(false);
-    const card = document.createElement("aside");
-    card.className = "ja-docked-player";
-    card.setAttribute("aria-label", "Miniplayer");
-    const image = document.createElement("img");
-    image.alt = "Track artwork";
-    const info = document.createElement("div");
-    info.className = "ja-docked-info";
-    const title = document.createElement("strong");
-    const artist = document.createElement("small");
-    info.append(title, artist);
-    const controls = document.createElement("div");
-    controls.className = "ja-docked-controls";
-    function addButton(label, action) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = label;
-      button.addEventListener("click", action);
-      controls.appendChild(button);
-      return button;
+    const toggle = playerPageToggle();
+    if (!toggle) return;
+    const label = [toggle.getAttribute("aria-label"), toggle.title].join(" ").toLowerCase();
+    const layout = document.querySelector("ytmusic-app-layout");
+    if (/close player page|collapse|minimize|minimise/.test(label) ||
+        layout?.hasAttribute("player-page-open")) {
+      const button = toggle.matches("button, [role='button']") ? toggle :
+        toggle.querySelector("button, [role='button']") || toggle;
+      button.click();
     }
-    addButton("Previous", () => barAction(".previous-button, #previous-button, [aria-label='Previous']"));
-    const play = addButton("Pause", () => barAction("#play-pause-button, .play-pause-button"));
-    addButton("Next", () => barAction(".next-button, #next-button, [aria-label='Next']"));
-    addButton("Expand", () => closeMiniPlayer());
-    card.append(image, info, controls);
-    document.body.appendChild(card);
-    miniWindow = card;
-    miniView = { image, title, artist, play };
-    rememberMini(true);
-    lastMiniCollapse = Date.now();
-    setNativePlayerExpanded(false);
-    document.documentElement.classList.add("ja-mini-docked");
-    closeArtworkMenu();
-    updateVideoMask();
-    syncMiniPlayer();
-    moveArtwork(from, artBounds(image, ratio), src, image);
-  }
-
-  function restoreDockedPlayer() {
-    if (!settings.active || miniWindow?.isConnected || !document.body) return;
-    try { if (sessionStorage.getItem(miniKey) === "1") openMiniPlayer(); } catch (_) {}
   }
 
   const popupSelector = "ytmusic-menu-popup-renderer";
@@ -605,25 +448,50 @@
   }
 
   function closePlayerMenu() {
-    if (!playerMenu && !menuTrigger) return;
     playerMenu?.remove();
     playerMenu = null;
-    const popup = nativePopup();
-    const dropdown = popup?.closest("tp-yt-iron-dropdown, iron-dropdown");
-    if (typeof dropdown?.close === "function") dropdown.close();
-    else if (popup && menuTrigger) menuTrigger.click();
     menuTrigger?.setAttribute("aria-expanded", "false");
     menuTrigger = null;
-    requestAnimationFrame(() => {
-      if (!playerMenu) document.documentElement.classList.remove("ja-proxy-menu");
-    });
+  }
+
+  function menuButton(bar) {
+    const host = bar?.querySelector("ytmusic-menu-renderer, #menu");
+    const button = host?.querySelector("button, tp-yt-paper-icon-button, yt-icon-button, [role='button']") ||
+      host || bar?.querySelector("[aria-label*='more' i]");
+    return { host: host || button, button };
+  }
+
+  // Open the native menu only to invoke an action. It stays hidden during the handoff.
+  function invokeNativeAction(label, trigger) {
+    if (!trigger?.isConnected) { notify(label + " is unavailable"); return; }
+    document.documentElement.classList.add("ja-proxy-menu");
+    trigger.click();
+    const deadline = performance.now() + 1000;
+    function finish() {
+      document.documentElement.classList.remove("ja-proxy-menu");
+    }
+    function attempt() {
+      const item = nativeMenuItem(label);
+      if (item) {
+        const dropdown = item.closest("tp-yt-iron-dropdown, iron-dropdown");
+        item.click();
+        if (typeof dropdown?.close === "function") dropdown.close();
+        requestAnimationFrame(finish);
+      } else if (performance.now() < deadline) requestAnimationFrame(attempt);
+      else {
+        const dropdown = nativePopup()?.closest("tp-yt-iron-dropdown, iron-dropdown");
+        if (typeof dropdown?.close === "function") dropdown.close();
+        finish();
+        notify(label + " is unavailable for this track");
+      }
+    }
+    attempt();
   }
 
   function showPlayerMenu(trigger) {
     if (playerMenu) { closePlayerMenu(); return; }
     menuTrigger = trigger;
-    document.documentElement.classList.add("ja-proxy-menu");
-    trigger.click();
+    trigger.setAttribute("aria-expanded", "true");
     const menu = document.createElement("div");
     menu.className = "ja-player-menu";
     menu.setAttribute("role", "menu");
@@ -634,59 +502,51 @@
       button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         path + '</svg><span>' + label + '</span>';
       button.addEventListener("click", () => {
+        const source = menuTrigger;
+        closePlayerMenu();
         const app = label === "Download" && settings.externalDownload ? downloadAppUrl() : "";
         if (app) {
-          closePlayerMenu();
           if (!musicUrl()) { notify("Music URL unavailable"); return; }
           window.open(app, "_blank", "noopener,noreferrer");
           void copyMusicUrl();
-          return;
-        }
-        const deadline = performance.now() + 700;
-        function runAction() {
-          if (playerMenu !== menu) return;
-          const item = nativeMenuItem(label);
-          if (item) {
-            item.click();
-            closePlayerMenu();
-          } else if (performance.now() < deadline) {
-            requestAnimationFrame(runAction);
-          } else {
-            closePlayerMenu();
-            notify(label + " is unavailable for this track");
-          }
-        }
-        runAction();
+        } else invokeNativeAction(label, source);
       });
       menu.appendChild(button);
     }
     document.body.appendChild(menu);
     playerMenu = menu;
     const anchor = trigger.getBoundingClientRect(), box = menu.getBoundingClientRect();
-    const x = Math.max(8, Math.min(anchor.left, innerWidth - box.width - 8));
+    menu.style.left = Math.max(8, Math.min(anchor.left, innerWidth - box.width - 8)) + "px";
     const y = anchor.top >= box.height + 12 ? anchor.top - box.height - 6 :
       Math.min(anchor.bottom + 6, innerHeight - box.height - 8);
-    menu.style.left = x + "px";
     menu.style.top = Math.max(8, y) + "px";
     menu.querySelector("button")?.focus();
   }
 
-  document.addEventListener("click", event => {
+  // Capture the site trigger before its pointer handlers can open a second menu.
+  function playerMenuTrigger(target) {
+    const bar = target instanceof Element && target.closest("ytmusic-player-bar");
+    if (!bar) return null;
+    const { host, button } = menuButton(bar);
+    return host?.contains(target) || button?.contains(target) ? button : null;
+  }
+  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
+    window.addEventListener(type, event => {
+      if (settings.active && event.isTrusted && playerMenuTrigger(event.target)) {
+        event.stopImmediatePropagation();
+      }
+    }, true);
+  }
+  window.addEventListener("click", event => {
     if (!settings.active || !event.isTrusted || !(event.target instanceof Element)) return;
-    const target = event.target;
-    const bar = target.closest("ytmusic-player-bar");
-    const menuHost = target.closest("ytmusic-menu-renderer, #menu, [aria-label*='more' i]");
-    if (bar && menuHost && bar.contains(menuHost)) {
-      const trigger = target.closest("button, tp-yt-paper-icon-button, yt-icon-button, [role='button']") ||
-        menuHost.querySelector("button, tp-yt-paper-icon-button, yt-icon-button, [role='button']") || menuHost;
+    const trigger = playerMenuTrigger(event.target);
+    if (trigger) {
       event.preventDefault();
       event.stopImmediatePropagation();
       showPlayerMenu(trigger);
-      return;
-    }
-    if (playerMenu && !playerMenu.contains(target)) closePlayerMenu();
+    } else if (playerMenu && !playerMenu.contains(event.target)) closePlayerMenu();
   }, true);
-  document.addEventListener("keydown", event => {
+  window.addEventListener("keydown", event => {
     if (!playerMenu) return;
     if (event.key === "Escape") { closePlayerMenu(); return; }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -696,7 +556,31 @@
       event.preventDefault();
     }
   }, true);
-  window.addEventListener("resize", () => { if (playerMenu) closePlayerMenu(); });
+  window.addEventListener("contextmenu", event => {
+    if (settings.active && event.target instanceof Element && event.target.closest("ytmusic-player-bar")) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      closePlayerMenu();
+    }
+  }, true);
+  window.addEventListener("resize", closePlayerMenu);
+
+  function ensurePlaylistShortcut() {
+    const bar = document.querySelector("ytmusic-player-bar");
+    const existing = bar?.querySelector(".ja-playlist-shortcut");
+    if (!settings.active) { existing?.remove(); return; }
+    if (!bar || existing) return;
+    const { host, button } = menuButton(bar);
+    if (!host || !button) return;
+    const shortcut = document.createElement("button");
+    shortcut.type = "button";
+    shortcut.className = "ja-playlist-shortcut";
+    shortcut.title = "Save to playlist";
+    shortcut.setAttribute("aria-label", "Save to playlist");
+    shortcut.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h15M3 11h15M3 16h8m6-3v8m-4-4h8"/></svg>';
+    shortcut.addEventListener("click", () => invokeNativeAction("Save to playlist", button));
+    host.before(shortcut);
+  }
 
   let toastTimer = 0;
   function notify(message) {
@@ -769,65 +653,6 @@
     menu.querySelector("button:not(:disabled)")?.focus();
   }
 
-  function checkDockedState() {
-    if (!settings.active || (!miniWindow && !nativeMiniLocked)) return;
-    if (nativePlayerExpanded() === true && Date.now() - lastMiniCollapse > 150) {
-      lastMiniCollapse = Date.now();
-      setNativePlayerExpanded(false);
-    }
-  }
-
-  function scheduleDockCheck() {
-    clearTimeout(dockCheckTimer);
-    dockCheckTimer = setTimeout(checkDockedState, 30);
-  }
-
-  function setNativeMiniLock(locked) {
-    nativeMiniLocked = locked;
-    document.documentElement.classList.toggle("ja-native-mini-locked", locked);
-    updateVideoMask();
-  }
-
-  // Respect an explicit expand or collapse, including the site's own toggle.
-  document.addEventListener("click", event => {
-    if (!settings.active || !event.isTrusted || !(event.target instanceof Element)) return;
-    const target = event.target;
-    if (target.closest("ytmusic-player-bar .toggle-player-page-button, ytmusic-player-bar #toggle-player-page-button, ytmusic-player-bar [aria-label*='player page' i]")) {
-      const expanded = nativePlayerExpanded();
-      const from = expanded ? artBounds(picture) : null;
-      const src = picture?.currentSrc || picture?.src;
-      if (miniWindow) closeMiniPlayer(false);
-      setNativeMiniLock(expanded === true);
-      if (from) requestAnimationFrame(() => {
-        const thumb = [...document.querySelectorAll("ytmusic-player-bar img")]
-          .find(img => img.naturalWidth >= 32 && img.getBoundingClientRect().width >= 24);
-        if (thumb) moveArtwork(from, artBounds(thumb), src, thumb);
-      });
-      return;
-    }
-    if ((miniWindow || nativeMiniLocked) && target.closest("ytmusic-player-bar") &&
-        !target.closest("button, a, input, [role='button'], tp-yt-paper-icon-button, yt-icon-button, .ja-native-volume, [role='slider']")) {
-      if (miniWindow) closeMiniPlayer(false);
-      setNativeMiniLock(false);
-      setTimeout(() => { if (nativePlayerExpanded() === false) setNativePlayerExpanded(true); }, 0);
-      return;
-    }
-    if (target.closest("a[href*='watch?v='], ytmusic-responsive-list-item-renderer, ytmusic-two-row-item-renderer, ytmusic-play-button-renderer") &&
-        nativePlayerExpanded() === false) setNativeMiniLock(true);
-  }, true);
-
-  document.addEventListener("yt-navigate-start", () => {
-    if (settings.active && nativePlayerExpanded() === false) setNativeMiniLock(true);
-    if (miniWindow || nativeMiniLocked) scheduleDockCheck();
-  });
-  document.addEventListener("yt-navigate-finish", () => {
-    if (miniWindow || nativeMiniLocked) {
-      scheduleDockCheck();
-      setTimeout(checkDockedState, 200);
-      setTimeout(checkDockedState, 600);
-    }
-  });
-
   document.addEventListener("pointerdown", event => {
     if (artworkMenu && !artworkMenu.contains(event.target)) closeArtworkMenu();
     if (event.button === 2 && overArtwork(event)) {
@@ -889,9 +714,7 @@
   function applySettings() {
     if (!settings.active) {
       closePlayerMenu();
-      setNativeMiniLock(false);
       closeArtworkMenu();
-      if (miniWindow) closeMiniPlayer();
     }
     const classes = document.documentElement.classList;
     classes.toggle("ja-active", settings.active);
@@ -899,18 +722,15 @@
     classes.toggle("ja-hide-other", settings.active && settings.otherImages);
     classes.toggle("ja-hide-panel", settings.active && settings.hidePanel);
     enabled = settings.active && (settings.onlyArtwork || settings.blackout);
-    updateVideoMask();
-    restoreDockedPlayer();
+    classes.toggle("ja-hide-likes", settings.active && settings.hideLikes);
+    classes.toggle("ja-mask-video", settings.active && (settings.onlyArtwork || settings.blackout));
     update();
   }
 
   function update() {
-    checkDockedState();
     ensureVolumeControl();
-    restoreDockedPlayer();
-    syncMiniPlayer();
+    ensurePlaylistShortcut();
     ensurePlayerButton();
-    if (settings.active && (miniWindow || nativeMiniLocked)) preferSongPlayback();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
     ensureOverlay();
@@ -964,15 +784,7 @@
   }
   const observer = new MutationObserver(scheduleUpdate);
   const watchedBars = new WeakSet();
-  const dockWatched = new WeakSet();
-  const dockObserver = new MutationObserver(scheduleDockCheck);
   function watchPlayerBar() {
-    for (const el of document.querySelectorAll("ytmusic-app-layout, ytmusic-player-page")) {
-      if (!dockWatched.has(el)) {
-        dockWatched.add(el);
-        dockObserver.observe(el, { attributes: true, attributeFilter: ["player-page-open", "opened", "hidden", "class"] });
-      }
-    }
     const toggle = document.querySelector("ytmusic-av-toggle");
     if (toggle && !watchedBars.has(toggle)) {
       watchedBars.add(toggle);

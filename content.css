@@ -273,55 +273,6 @@ html.ja-active ytmusic-player-bar #volume-slider:focus-visible {
   border-radius: 8px;
 }
 
-/* The dock stays above the playback bar until the user expands it. */
-html.ja-mini-docked ytmusic-player-page {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-html.ja-mini-docked .ja-cover { visibility: hidden !important; }
-.ja-docked-player {
-  position: fixed;
-  right: 16px;
-  bottom: 84px;
-  z-index: 2147483645;
-  width: min(300px, calc(100vw - 32px));
-  box-sizing: border-box;
-  padding: 12px;
-  display: grid;
-  gap: 10px;
-  border: 1px solid #45464b;
-  border-radius: 12px;
-  background: #202124;
-  color: #fff;
-  box-shadow: 0 6px 24px #0008;
-  font: 14px/1.35 Arial, sans-serif;
-}
-.ja-docked-player > img {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  border-radius: 7px;
-  background: #101010;
-}
-.ja-docked-info { display: grid; min-width: 0; gap: 2px; }
-.ja-docked-info strong, .ja-docked-info small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ja-docked-info small { color: #b9b9bd; font-size: 12px; }
-.ja-docked-controls { display: flex; flex-wrap: wrap; gap: 5px; }
-.ja-docked-controls button {
-  border: 0;
-  border-radius: 16px;
-  padding: 7px 9px;
-  background: #38393e;
-  color: #fff;
-  font: 600 12px Arial, sans-serif;
-  cursor: pointer;
-}
-.ja-docked-controls button:hover, .ja-docked-controls button:focus-visible { background: #515259; }
-
 /* Keep the volume control visible and use a Material-style red track. */
 html.ja-active ytmusic-player-bar:has(.ja-native-volume) #volume-slider {
   display: none !important;
@@ -380,11 +331,6 @@ html.ja-active ytmusic-player-bar:has(.ja-native-volume) #volume-slider {
   .ja-native-volume input::-webkit-slider-thumb { transition: none; }
 }
 
-.ja-menu-filtered { display: none !important; }
-html.ja-native-mini-locked ytmusic-player-page {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
 .ja-toast {
   position: fixed;
   z-index: 2147483647;
@@ -444,20 +390,51 @@ html.ja-mask-video ytmusic-player .html5-video-container {
   opacity: 0 !important;
 }
 .ja-cover { border-radius: 0 !important; }
-.ja-art-flight {
-  position: fixed !important;
-  z-index: 2147483645 !important;
-  transform-origin: top left !important;
-  object-fit: fill !important;
-  max-width: none !important;
-  max-height: none !important;
-  border-radius: 5px;
-  pointer-events: none !important;
-}
-.ja-docked-player { animation: ja-dock-appear .22s ease-out; }
-@keyframes ja-dock-appear { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .ja-docked-player { animation: none; }
-}
 
-html.ja-native-mini-locked .ja-cover { visibility: hidden !important; }
+/* Player bar controls */
+html.ja-hide-likes ytmusic-player-bar ytmusic-like-button-renderer,
+html.ja-hide-likes ytmusic-player-bar ytmusic-like-button-renderer,
+html.ja-hide-likes ytmusic-player-bar #like-button,
+html.ja-hide-likes ytmusic-player-bar #dislike-button,
+html.ja-hide-likes ytmusic-player-bar [aria-label="Like"],
+html.ja-hide-likes ytmusic-player-bar [aria-label="Dislike"],
+html.ja-hide-likes ytmusic-player-bar [aria-label="Remove like"],
+html.ja-hide-likes ytmusic-player-bar [aria-label="Remove dislike"] {
+  display: none !important;
+}
+.ja-playlist-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  margin: 0 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.ja-playlist-shortcut svg { width: 24px; height: 24px; }
+.ja-playlist-shortcut:hover, .ja-playlist-shortcut:focus-visible { background: #ffffff18; }
+html.ja-active ytmusic-player-bar .content-info-wrapper,
+html.ja-active ytmusic-player-bar .middle-controls {
+  min-width: 0 !important;
+}
+html.ja-active ytmusic-player-bar .content-info-wrapper {
+  max-width: clamp(150px, 25vw, 360px) !important;
+}
+html.ja-active ytmusic-player-bar .content-info-wrapper .title,
+html.ja-active ytmusic-player-bar .content-info-wrapper .subtitle,
+html.ja-active ytmusic-player-bar .content-info-wrapper .byline,
+html.ja-active ytmusic-player-bar .middle-controls .title,
+html.ja-active ytmusic-player-bar .middle-controls .subtitle {
+  display: block !important;
+  max-width: clamp(150px, 25vw, 360px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  line-height: 1.3 !important;
+}
