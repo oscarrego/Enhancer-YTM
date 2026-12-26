@@ -431,7 +431,6 @@ html.ja-active ytmusic-player-bar .content-info-wrapper .subtitle,
 html.ja-active ytmusic-player-bar .content-info-wrapper .byline,
 html.ja-active ytmusic-player-bar .middle-controls .title,
 html.ja-active ytmusic-player-bar .middle-controls .subtitle {
-  display: block !important;
   max-width: clamp(150px, 25vw, 360px) !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
@@ -526,3 +525,44 @@ html.ja-mini-open .ja-cover { visibility: hidden !important; pointer-events: non
 }
 .ja-mini-play[data-paused="true"]:hover::after,
 .ja-mini-play[data-paused="true"]:focus-visible::after { content: "▶"; }
+
+/* Keep one metadata block centered vertically in the player bar. */
+html.ja-active ytmusic-player-bar .content-info-wrapper .ja-track-source,
+html.ja-active ytmusic-player-bar .middle-controls .ja-track-source,
+html.ja-active ytmusic-player-bar .ja-track-source {
+  display: none !important;
+}
+html.ja-active ytmusic-player-bar .content-info-wrapper:has(.ja-track-info),
+html.ja-active ytmusic-player-bar .middle-controls:has(.ja-track-info) {
+  align-items: center !important;
+}
+html.ja-active ytmusic-player-bar .ja-track-info {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-self: center;
+  flex: 0 1 auto;
+  gap: 2px;
+  width: max-content;
+  min-width: 0;
+  max-width: clamp(140px, 23vw, 340px);
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 6px !important;
+  box-sizing: border-box;
+  text-align: left;
+  line-height: 1.2 !important;
+}
+html.ja-active ytmusic-player-bar .ja-track-info .ja-track-title {
+  font: 600 14px/1.2 Roboto, Arial, sans-serif !important;
+}
+html.ja-active ytmusic-player-bar .ja-track-info .ja-track-artist,
+html.ja-active ytmusic-player-bar .ja-track-info .ja-track-stats {
+  font: 400 13px/1.2 Roboto, Arial, sans-serif !important;
+}
+html.ja-active ytmusic-player-bar .ja-track-info span {
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+}
