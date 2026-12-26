@@ -1,23 +1,21 @@
-const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false, volumeStep: 5, useDefaultVolume: false, defaultVolume: 50 };
+const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false, artworkVolume: true };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
   const power = document.getElementById("power");
   power.setAttribute("aria-checked", String(settings.active));
   power.querySelector(".power-text").textContent = settings.active ? "ON" : "OFF";
-  for (const input of switches) input.checked = settings[input.dataset.setting];
-  const range = document.getElementById("default-volume");
-  range.value = settings.defaultVolume;
-  range.disabled = !settings.useDefaultVolume;
-  document.getElementById("volume-value").textContent = settings.defaultVolume + "%";
-  document.getElementById("volume-step").value = settings.volumeStep;
+  for (const input of switches) {
+    input.checked = settings[input.dataset.setting];
+    input.disabled = !settings.active;
+  }
 }
 function save() {
   render();
   chrome.storage.local.set({ settings });
 }
 chrome.storage.local.get(["settings"], result => {
-  settings = { ...defaults, ...result.settings };
+  settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, result.settings?.[key] ?? value]));
   render();
 });
 document.getElementById("power").addEventListener("click", () => {
@@ -30,7 +28,7 @@ for (const input of switches) input.addEventListener("change", () => {
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes.settings) {
-    settings = { ...defaults, ...changes.settings.newValue };
+    settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, changes.settings.newValue?.[key] ?? value]));
     render();
   }
 });
@@ -69,15 +67,6 @@ document.addEventListener("animationend", event => {
   if (event.target.classList?.contains("section-flash")) event.target.classList.remove("section-flash");
 });
 if (location.hash) requestAnimationFrame(() => navigateTo(location.hash.slice(1), false));
-document.getElementById("default-volume").addEventListener("input", event => {
-  settings.defaultVolume = Number(event.target.value);
-  save();
-});
-document.getElementById("volume-step").addEventListener("change", event => {
-  settings.volumeStep = Number(event.target.value);
-  save();
-});
-
 const fileInput = document.getElementById("backup-file");
 const backupStatus = document.getElementById("backup-status");
 document.getElementById("export").addEventListener("click", () => {
@@ -102,9 +91,6 @@ fileInput.addEventListener("change", async () => {
     for (const [key, value] of Object.entries(defaults)) {
       const candidate = data.settings[key];
       if (typeof value === "boolean" && typeof candidate === "boolean") restored[key] = candidate;
-      if (key === "volumeStep" && [1, 2, 5, 10, 20].includes(candidate)) restored[key] = candidate;
-      if (key === "defaultVolume" && Number.isInteger(candidate) && candidate >= 0 && candidate <= 100)
-        restored[key] = candidate;
     }
     settings = restored;
     save();

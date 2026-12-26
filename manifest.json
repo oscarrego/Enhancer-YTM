@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Enhancer for YT Music",
-  "version": "1.8.2",
+  "version": "1.9.0",
   "description": "Show track artwork, toggle Enhancer in the player, and adjust volume over artwork.",
   "permissions": [
     "storage"
@@ -16,6 +16,16 @@
     }
   },
   "content_scripts": [
+    {
+      "matches": [
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "player-volume.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
     {
       "matches": [
         "https://music.youtube.com/*"

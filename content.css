@@ -250,9 +250,25 @@ html.ja-active ytmusic-nav-bar #right-content {
 .ja-art-menu button > i svg { width: 17px; height: 17px; }
 .ja-art-menu button:hover, .ja-art-menu button:focus-visible { background: #555558; }
 /* Keep only Enhancer's player button when the legacy control is also present. */
-ytmusic-player-bar #video_button_mmfytb_thunderarea { display: none !important; }
+html.ja-active ytmusic-player-bar #video_button_mmfytb_thunderarea { display: none !important; }
 .ja-player-toggle { width: 30px; height: 30px; padding: 2px; margin: 0 3px; }
 .ja-volume-notice {
   padding: 5px 10px !important;
   font: 700 16px Arial, sans-serif !important;
+}
+/* Give the native volume slider a larger pointer target while Enhancer is on. */
+html.ja-active ytmusic-player-bar #volume-slider {
+  min-width: 100px !important;
+  min-height: 28px !important;
+  cursor: pointer !important;
+  --paper-slider-knob-start-width: 14px;
+  --paper-slider-knob-start-height: 14px;
+  --paper-slider-knob-width: 14px;
+  --paper-slider-knob-height: 14px;
+  --paper-slider-height: 5px;
+}
+html.ja-active ytmusic-player-bar #volume-slider:focus-visible {
+  outline: 2px solid #ff4560;
+  outline-offset: 2px;
+  border-radius: 8px;
 }

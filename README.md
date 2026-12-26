@@ -1,24 +1,36 @@
 # Enhancer for YT Music
 
-A Chromium extension for music.youtube.com with a dark, full-page settings interface.
+[![YouTube Music](https://img.shields.io/badge/YouTube%20Music-FF0033?logo=youtubemusic&logoColor=white)](https://music.youtube.com/)
+[![Chromium](https://img.shields.io/badge/Chromium-4285F4?logo=googlechrome&logoColor=white)](https://www.chromium.org/)
+![2026](https://img.shields.io/badge/2026-333333)
 
-- **Only thumbnail** covers the player with the current track's artwork and requests Song mode when available.
-- **Avatars** hides user and channel profile images, including comment avatars.
-- **Other images** hides music thumbnails, player-bar artwork, page banners and header artwork. The separate Only thumbnail overlay remains available.
-- **Blackout** covers artwork and video with the Enhancer logo and name on black. It takes priority over Only thumbnail.
-- **Cinema mode** hides Up Next, Lyrics, Comments and Related while keeping the player and bottom controls.
+A Chromium extension for customizing the YouTube Music player and its artwork.
 
-The music-note button in the YouTube Music player bar turns Enhancer on or off. Click the extension toolbar icon to open Settings. The animated ON/OFF switch controls the same setting.
+## Features
 
-Right-click the playing artwork for Loop (Off or Repeat one), Shuffle, Miniplayer and Copy music URL. Enabled playback toggles show a checkmark. Miniplayer uses Document Picture-in-Picture when available and otherwise collapses the site player. To adjust volume, hold the right mouse button over the artwork and scroll up or down. A compact percentage indicator appears near the top. Configure the wheel step and optional default volume in Settings. Normal scrolling remains unchanged when the right button is released.
+- **Only thumbnail** — display track artwork over the video and request Song mode when available.
+- **Blackout** — replace the player artwork with the Enhancer logo on black.
+- **Avatars** — hide user and channel profile pictures.
+- **Other images** — hide music thumbnails, banners and header artwork.
+- **Cinema mode** — hide the right-hand panel while keeping navigation and player controls visible.
+- **Artwork controls** — right-click the playing artwork for repeat, shuffle, miniplayer and Copy music URL.
+- **Volume** — optionally hold the right mouse button over the artwork and scroll to adjust the same volume used by the player.
+- **Quick toggle** — switch Enhancer on or off from its music-note button in the player.
+- **Settings backup** — export and import settings as JSON.
 
-The artwork layer follows the player’s bounds on each animation frame during minimize and maximize. Artwork swaps as soon as an image is ready. The previous cover stays visible while the next loads. Network speed and available artwork determine the initial load time. YouTube Music controls its media streams, so video may still download when Song mode is unavailable.
+Song mode and available artwork depend on YouTube Music. Video data may still be loaded by the site when Song mode is unavailable.
 
-## Install
+## Installation
 
-Open chrome://extensions, brave://extensions or edge://extensions, enable Developer mode and choose Load unpacked. Select this folder. After updating, reload the extension and refresh YouTube Music.
-Author: Oscar. [GitHub](https://github.com/oscarrego/Enhancer-YTM).
+1. Download the extension ZIP from the [latest release](https://github.com/oscarrego/Enhancer-YTM/releases/latest).
+2. Extract the ZIP to a permanent folder.
+3. Open `chrome://extensions`, `brave://extensions` or `edge://extensions`.
+4. Turn on **Developer mode**, then select **Load unpacked**.
+5. Choose the extracted folder containing `manifest.json`.
+6. Open or refresh [YouTube Music](https://music.youtube.com/). Click the extension toolbar icon to open Settings.
 
-The logo is in logo.svg. To regenerate the Chromium PNG icons on Windows, run tools/generate-icons.ps1.
+To update, replace the extracted files with the new release, then reload the extension and refresh YouTube Music.
 
-Settings can be exported and imported as a local JSON backup. Only the center settings pane scrolls.
+## Contributor
+
+[Oscar](https://github.com/oscarrego) · 2026

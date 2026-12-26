@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false, volumeStep: 5, useDefaultVolume: false, defaultVolume: 50 };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false, artworkVolume: true };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -17,9 +17,12 @@
   let artworkMenu = null;
   let miniWindow = null;
   let miniView = null;
-  let lastVolumeMedia = null;
+  let siteVolume = null;
   let volumeNotice = null;
   let noticeTimer = 0;
+  document.addEventListener("eytm-volume-state", event => {
+    if (Number.isFinite(event.detail)) siteVolume = event.detail;
+  });
 
   function sources() {
     const urls = [];
@@ -469,36 +472,32 @@
     if (overArtwork(event)) event.preventDefault();
   }, true);
   document.addEventListener("wheel", event => {
-    if (!rightHeld || !overArtwork(event) || !event.deltaY) return;
+    if (!settings.artworkVolume || !rightHeld || !overArtwork(event) || !event.deltaY) return;
     rightScrolled = true;
     closeArtworkMenu();
-    const media = document.querySelector("ytmusic-player video") || document.querySelector("video");
-    if (!media) return;
     event.preventDefault();
     event.stopPropagation();
+    siteVolume = null;
+    document.dispatchEvent(new CustomEvent("eytm-volume-get"));
+    if (siteVolume === null) return;
     const delta = event.deltaMode === 1 ? event.deltaY * 16 :
       event.deltaMode === 2 ? event.deltaY * 100 : event.deltaY;
-    const step = Math.min(.2, Math.max(.01, (settings.volumeStep / 100) * Math.min(2, Math.abs(delta) / 100)));
-    media.volume = Math.max(0, Math.min(1, media.volume + (delta < 0 ? step : -step)));
-    if (delta < 0 && media.muted) media.muted = false;
-    const volume = media.muted ? 0 : Math.round(media.volume * 100);
+    const step = Math.min(10, Math.max(1, Math.round(5 * Math.abs(delta) / 100)));
+    const volume = Math.max(0, Math.min(100, siteVolume + (delta < 0 ? step : -step)));
+    document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: volume }));
     if (volumeNotice) {
-      volumeNotice.textContent = volume + "%";
+      volumeNotice.textContent = (siteVolume ?? volume) + "%";
       volumeNotice.classList.add("visible");
       clearTimeout(noticeTimer);
       noticeTimer = setTimeout(() => volumeNotice?.classList.remove("visible"), 700);
     }
   }, { capture: true, passive: false });
 
-  function applyDefaultVolume() {
-    if (!settings.active || !settings.useDefaultVolume) { lastVolumeMedia = null; return; }
-    const media = currentMedia();
-    if (!media || media === lastVolumeMedia) return;
-    media.volume = Math.max(0, Math.min(100, Number(settings.defaultVolume) || 0)) / 100;
-    lastVolumeMedia = media;
-  }
-
   function applySettings() {
+    if (!settings.active) {
+      closeArtworkMenu();
+      if (miniWindow && !miniWindow.closed) miniWindow.close();
+    }
     const classes = document.documentElement.classList;
     classes.toggle("ja-active", settings.active);
     classes.toggle("ja-hide-avatars", settings.active && settings.avatars);
@@ -510,7 +509,6 @@
 
   function update() {
     syncMiniPlayer();
-    applyDefaultVolume();
     ensurePlayerButton();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
@@ -544,15 +542,12 @@
     if (enabled && overlay && !frame) frame = requestAnimationFrame(trackPlayer);
   }
   chrome.storage.local.get(["settings"], result => {
-    settings = { ...defaults, ...result.settings };
+    settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, result.settings?.[key] ?? value]));
     applySettings();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.settings) {
-      if (changes.settings.oldValue?.defaultVolume !== changes.settings.newValue?.defaultVolume ||
-          changes.settings.oldValue?.useDefaultVolume !== changes.settings.newValue?.useDefaultVolume)
-        lastVolumeMedia = null;
-      settings = { ...defaults, ...changes.settings.newValue };
+      settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, changes.settings.newValue?.[key] ?? value]));
       applySettings();
     }
   });
