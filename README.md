@@ -4,7 +4,7 @@ A Chromium extension for music.youtube.com with a dark settings popup.
 
 - **Only thumbnail** covers the player with the current track's artwork and requests Song mode when available.
 - **Avatars** hides user and channel profile images, including comment avatars.
-- **Other images** hides supported page banners and header artwork.
+- **Other images** hides music thumbnails, player-bar artwork, page banners and header artwork. The separate Only thumbnail overlay remains available.
 - **Blackout** covers artwork and video with the Enhancer logo and name on black. It takes priority over Only thumbnail.
 - **Hide right panel** hides Up Next, Lyrics, Comments and Related while keeping the player and bottom controls.
 

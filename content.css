@@ -144,3 +144,34 @@ html.ja-hide-avatars ytmusic-app [id*="author-thumbnail" i] img,
 html.ja-hide-avatars ytmusic-app [class*="avatar" i] img {
   visibility: hidden !important;
 }
+/* Other images covers music thumbnails throughout the site. The Enhancer
+   artwork overlay is outside these renderers and remains visible. */
+html.ja-hide-other ytmusic-thumbnail-renderer img,
+html.ja-hide-other ytmusic-two-row-item-renderer img,
+html.ja-hide-other ytmusic-responsive-list-item-renderer .thumbnail img,
+html.ja-hide-other ytmusic-player-queue-item img,
+html.ja-hide-other ytmusic-playlist-panel-video-renderer img,
+html.ja-hide-other ytmusic-playlist-shelf-renderer .thumbnail img,
+html.ja-hide-other ytmusic-shelf-renderer .thumbnail img,
+html.ja-hide-other ytmusic-player-bar img,
+html.ja-hide-other ytmusic-player-page #song-image img,
+html.ja-hide-other ytmusic-grid-renderer img {
+  visibility: hidden !important;
+}
+html.ja-hide-other ytmusic-thumbnail-renderer,
+html.ja-hide-other ytmusic-player-queue-item .thumbnail,
+html.ja-hide-other ytmusic-responsive-list-item-renderer .thumbnail,
+html.ja-hide-other ytmusic-two-row-item-renderer .thumbnail {
+  background-image: none !important;
+}
+html.ja-hide-other ytmusic-immersive-header-renderer #background,
+html.ja-hide-other ytmusic-responsive-header-renderer #background,
+html.ja-hide-other ytmusic-editable-playlist-detail-header-renderer .background,
+html.ja-hide-other ytmusic-detail-header-renderer #background {
+  background-image: none !important;
+}
+html.ja-hide-other ytmusic-editable-playlist-detail-header-renderer .background img,
+html.ja-hide-other ytmusic-responsive-header-renderer #background img,
+html.ja-hide-other ytmusic-immersive-header-renderer #background img {
+  visibility: hidden !important;
+}
