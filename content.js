@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { onlyArtwork: true, avatars: false, otherImages: false };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -12,6 +12,9 @@
   let playerElement = null;
   let lastGeometry = "";
   let lastSongAttempt = 0;
+  let rightHeld = false;
+  let volumeNotice = null;
+  let noticeTimer = 0;
 
   function sources() {
     const urls = [];
@@ -99,7 +102,9 @@
   function remove() {
     generation++;
     if (overlay) overlay.remove();
-    overlay = picture = null;
+    overlay = picture = volumeNotice = null;
+    rightHeld = false;
+    clearTimeout(noticeTimer);
     key = "";
     loaded = false;
     playerElement = null;
@@ -117,6 +122,9 @@
     picture = document.createElement("img");
     picture.alt = "";
     overlay.appendChild(picture);
+    volumeNotice = document.createElement("span");
+    volumeNotice.className = "ja-volume-notice";
+    overlay.appendChild(volumeNotice);
     document.body.appendChild(overlay);
   }
 
@@ -183,15 +191,82 @@
       song.click();
     }
   }
+  const noteIcon = '<svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="60" fill="#ff0033"/><path fill="#fff" d="M68 23h10c1 12 23 19 23 38 0 9-4 16-8 22 5-19-9-30-15-37v42c0 11-14 20-26 20-10 0-16-5-16-13 0-12 14-19 24-19 3 0 6 1 8 3z"/></svg>';
+
+  function ensurePlayerButton() {
+    const bar = document.querySelector("ytmusic-player-bar");
+    if (!bar) return;
+    let button = bar.querySelector(".ja-player-toggle");
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "ja-player-toggle";
+      button.innerHTML = noteIcon;
+      button.addEventListener("click", () => {
+        settings = { ...settings, active: !settings.active };
+        applySettings();
+        chrome.storage.local.set({ settings });
+      });
+      const controls = bar.querySelector(".right-controls-buttons, .right-controls, #right-controls");
+      if (controls) controls.prepend(button);
+      else bar.appendChild(button);
+    }
+    button.setAttribute("aria-pressed", String(settings.active));
+    button.setAttribute("aria-label", settings.active ? "Turn Enhancer off" : "Turn Enhancer on");
+    button.title = settings.active ? "Enhancer is on" : "Enhancer is off";
+  }
+
+  function overArtwork(event) {
+    if (!enabled || !overlay || overlay.style.display !== "block") return false;
+    const r = overlay.getBoundingClientRect();
+    return event.clientX >= r.left && event.clientX <= r.right &&
+      event.clientY >= r.top && event.clientY <= r.bottom;
+  }
+
+  document.addEventListener("pointerdown", event => {
+    if (event.button === 2 && overArtwork(event)) {
+      rightHeld = true;
+      event.preventDefault();
+    }
+  }, true);
+  window.addEventListener("pointerup", event => { if (event.button === 2) rightHeld = false; }, true);
+  window.addEventListener("blur", () => { rightHeld = false; });
+  window.addEventListener("pointermove", event => {
+    if (rightHeld && !(event.buttons & 2)) rightHeld = false;
+  }, true);
+  document.addEventListener("contextmenu", event => {
+    if (overArtwork(event)) event.preventDefault();
+  }, true);
+  document.addEventListener("wheel", event => {
+    if (!rightHeld || !overArtwork(event) || !event.deltaY) return;
+    const media = document.querySelector("ytmusic-player video") || document.querySelector("video");
+    if (!media) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const delta = event.deltaMode === 1 ? event.deltaY * 16 :
+      event.deltaMode === 2 ? event.deltaY * 100 : event.deltaY;
+    const step = Math.min(0.08, Math.max(0.01, Math.abs(delta) / 2000));
+    media.volume = Math.max(0, Math.min(1, media.volume + (delta < 0 ? step : -step)));
+    if (delta < 0 && media.muted) media.muted = false;
+    const volume = media.muted ? 0 : Math.round(media.volume * 100);
+    if (volumeNotice) {
+      volumeNotice.textContent = "Volume " + volume + "%";
+      volumeNotice.classList.add("visible");
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => volumeNotice?.classList.remove("visible"), 700);
+    }
+  }, { capture: true, passive: false });
+
   function applySettings() {
     const classes = document.documentElement.classList;
-    classes.toggle("ja-hide-avatars", settings.avatars);
-    classes.toggle("ja-hide-other", settings.otherImages);
-    enabled = settings.onlyArtwork;
+    classes.toggle("ja-hide-avatars", settings.active && settings.avatars);
+    classes.toggle("ja-hide-other", settings.active && settings.otherImages);
+    enabled = settings.active && settings.onlyArtwork;
     update();
   }
 
   function update() {
+    ensurePlayerButton();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
     ensureOverlay();

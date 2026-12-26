@@ -6,6 +6,10 @@ A Chromium extension for music.youtube.com with a dark settings popup.
 - **Avatars** hides supported user and channel profile images.
 - **Other images** hides supported page banners and header artwork.
 
+The music-note button in the YouTube Music player bar turns Enhancer on or off. The popup power button controls the same setting.
+
+To adjust volume over the artwork, hold the right mouse button and scroll up or down. A volume indicator appears while adjusting. Normal scrolling remains unchanged when the right button is released.
+
 The artwork layer follows the player’s bounds on each animation frame during minimize and maximize. Artwork swaps as soon as an image is ready. The previous cover stays visible while the next loads. Network speed and available artwork determine the initial load time. YouTube Music controls its media streams, so video may still download when Song mode is unavailable.
 
 ## Install

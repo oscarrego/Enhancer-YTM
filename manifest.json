@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Enhancer for YT Music",
-  "version": "1.4.0",
-  "description": "Prefer Song playback and display track artwork in YouTube Music.",
+  "version": "1.5.0",
+  "description": "Show track artwork, toggle Enhancer in the player, and adjust volume over artwork.",
   "permissions": [
     "storage"
   ],
