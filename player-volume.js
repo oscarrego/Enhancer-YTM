@@ -1,68 +1,97 @@
 (() => {
   "use strict";
 
-  // Route artwork gestures through the same player used by the site's controls.
+  let pending = null;
+  let pendingUntil = 0;
+
   function player() {
-    const element = document.querySelector("ytmusic-player #movie_player") ||
-      document.querySelector("#movie_player");
-    return element && typeof element.getVolume === "function" ? element : null;
+    const candidates = [
+      document.querySelector("ytmusic-player")?.playerApi,
+      document.querySelector("ytmusic-player #movie_player"),
+      document.querySelector("#movie_player")
+    ];
+    return candidates.find(api => typeof api?.setVolume === "function") || null;
   }
 
   function media() {
     return document.querySelector("ytmusic-player video") || document.querySelector("video");
   }
 
+  function slider() {
+    return document.querySelector("ytmusic-player-bar #volume-slider");
+  }
+
+  function sliderMax(el) {
+    const max = Number(el?.max);
+    return Number.isFinite(max) && max > 0 ? max : 100;
+  }
+
   function readVolume() {
-    const api = player();
-    if (api) {
-      try {
-        const value = api.isMuted?.() ? 0 : Math.round(api.getVolume());
-        if (Number.isFinite(value)) return value;
-      } catch (_) {}
-    }
-    const slider = document.querySelector("ytmusic-player-bar #volume-slider");
-    const video = media();
-    if (video?.muted) return 0;
-    if (slider && Number.isFinite(Number(slider.value))) return Math.round(Number(slider.value));
+    if (pending !== null && Date.now() < pendingUntil) return pending;
+    pending = null;
+    const api = player(), video = media();
+    try {
+      if (api?.isMuted?.() || video?.muted) return 0;
+      const value = api?.getVolume?.();
+      // Some player wrappers expose a normalized value while the media element
+      // and the site's slider use different scales.
+      if (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100) {
+        const native = slider();
+        if (value <= 1 && native && sliderMax(native) > 1 && Number(native.value) > 1)
+          return Math.round(Number(native.value) / sliderMax(native) * 100);
+        if (value <= 1 && video && video.volume > .01)
+          return Math.round(video.volume * 100);
+        return Math.round(value);
+      }
+    } catch (_) {}
+    const native = slider();
+    if (native && native.value != null && Number.isFinite(Number(native.value)))
+      return Math.round(Number(native.value) / sliderMax(native) * 100);
     return video ? Math.round(video.volume * 100) : null;
   }
 
   function report() {
-    const volume = readVolume();
-    if (Number.isFinite(volume))
-      document.dispatchEvent(new CustomEvent("eytm-volume-state", { detail: volume }));
+    const value = readVolume();
+    if (Number.isFinite(value))
+      document.dispatchEvent(new CustomEvent("eytm-volume-state", { detail: value }));
   }
 
   document.addEventListener("eytm-volume-get", report);
   document.addEventListener("volumechange", report, true);
+  // Native user input must immediately supersede a recent extension adjustment.
+  for (const type of ["input", "change", "click"]) {
+    document.addEventListener(type, event => {
+      if (!event.isTrusted || event.target.closest?.(".ja-native-volume") ||
+          !event.target.closest?.("ytmusic-player-bar")) return;
+      if (event.target.closest("#volume-slider, #volume-icon, [aria-label*='mute' i], [aria-label*='volume' i]")) {
+        pending = null;
+        setTimeout(report, 0);
+      }
+    }, true);
+  }
+
   document.addEventListener("eytm-volume-set", event => {
     const value = Math.max(0, Math.min(100, Math.round(Number(event.detail))));
     if (!Number.isFinite(value)) return;
-    const api = player();
-    let applied = false;
-    if (api && typeof api.setVolume === "function") {
+    const api = player(), video = media();
+    if (!api && !video) return;
+    pending = value;
+    pendingUntil = Date.now() + 800;
+    try {
+      if (value > 0) api?.unMute?.();
+      api?.setVolume(value);
+    } catch (_) {}
+    if (video) {
       try {
-        if (value > 0 && api.isMuted?.()) api.unMute?.();
-        api.setVolume(value);
-        applied = true;
+        if (value > 0) video.muted = false;
+        video.volume = value / 100;
       } catch (_) {}
     }
-    if (!applied) {
-      const video = media();
-      if (!video) return;
-      if (value > 0) video.muted = false;
-      video.volume = value / 100;
-    }
-
-    // Keep the site's slider and its stored playback state in step.
-    const slider = document.querySelector("ytmusic-player-bar #volume-slider");
-    if (slider) {
-      slider.value = value;
-      slider.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
-      slider.dispatchEvent(new CustomEvent("value-changed", {
-        detail: { value }, bubbles: true, composed: true
-      }));
-      slider.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    const native = slider();
+    if (native) {
+      // Update the native control without emitting a second, differently scaled
+      // volume command through its internal change handlers.
+      native.value = Math.round(value * sliderMax(native) / 100);
     }
     report();
   });

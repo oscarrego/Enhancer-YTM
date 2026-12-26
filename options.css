@@ -226,3 +226,22 @@ small { font-size: 16px; }
 .sidebar a { font-size: 18px; }
 footer { font-size: 14px; }
 .setting:has(input:disabled) { opacity: .55; cursor: default; }
+
+/* Separate surfaces with shadows and a subtle change in tone. */
+.topbar, .sidebar, main, .panel {
+  border: 0;
+}
+.topbar, .sidebar, main {
+  box-shadow: 0 3px 12px #0003, inset 0 1px 2px #ffffff08;
+}
+.panel {
+  box-shadow: 0 3px 8px #0004, inset 0 1px 3px #ffffff09;
+}
+#power .power-track { border: 0; width: 44px; height: 24px; padding: 3px; }
+#power .power-track i { width: 18px; height: 18px; }
+#power[aria-checked="true"] .power-track i { transform: translateX(20px); }
+.panel.section-flash { animation: depth-glow .85s ease-out; }
+@keyframes depth-glow {
+  0%, 35% { box-shadow: 0 3px 8px #0004, inset 0 0 18px #ff365540; }
+  100% { box-shadow: 0 3px 8px #0004, inset 0 1px 3px #ffffff09; }
+}

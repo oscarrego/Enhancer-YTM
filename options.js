@@ -1,10 +1,9 @@
-const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false, artworkVolume: true };
+const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
   const power = document.getElementById("power");
   power.setAttribute("aria-checked", String(settings.active));
-  power.querySelector(".power-text").textContent = settings.active ? "ON" : "OFF";
   for (const input of switches) {
     input.checked = settings[input.dataset.setting];
     input.disabled = !settings.active;

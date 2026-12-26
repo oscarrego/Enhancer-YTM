@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: false, artworkVolume: true };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -19,10 +19,19 @@
   let miniView = null;
   let lastMiniCollapse = 0;
   let siteVolume = null;
+  let volumeControl = null;
+  let wheelRemainder = 0;
+  let lastWheelTime = 0;
   let volumeNotice = null;
   let noticeTimer = 0;
   document.addEventListener("eytm-volume-state", event => {
-    if (Number.isFinite(event.detail)) siteVolume = event.detail;
+    if (!Number.isFinite(event.detail)) return;
+    siteVolume = Math.max(0, Math.min(100, event.detail));
+    if (volumeControl) {
+      volumeControl.value = String(siteVolume);
+      volumeControl.style.setProperty("--volume", siteVolume + "%");
+      volumeControl.setAttribute("aria-valuetext", siteVolume + "%");
+    }
   });
 
   function sources() {
@@ -268,6 +277,44 @@
     button.setAttribute("aria-pressed", String(settings.active));
     button.setAttribute("aria-label", settings.active ? "Turn Enhancer off" : "Turn Enhancer on");
     button.title = settings.active ? "Enhancer is on" : "Enhancer is off";
+  }
+
+  function ensureVolumeControl() {
+    if (!settings.active) {
+      volumeControl?.closest(".ja-native-volume")?.remove();
+      volumeControl = null;
+      return;
+    }
+    const bar = document.querySelector("ytmusic-player-bar");
+    if (!bar) return;
+    if (!volumeControl?.isConnected || !bar.contains(volumeControl)) {
+      volumeControl?.closest(".ja-native-volume")?.remove();
+      const wrapper = document.createElement("span");
+      wrapper.className = "ja-native-volume";
+      const input = document.createElement("input");
+      input.type = "range";
+      input.min = "0";
+      input.max = "100";
+      input.step = "1";
+      input.value = String(siteVolume ?? 50);
+      input.setAttribute("aria-label", "Enhancer player volume");
+      input.addEventListener("input", () => {
+        const value = Number(input.value);
+        input.style.setProperty("--volume", value + "%");
+        input.setAttribute("aria-valuetext", value + "%");
+        document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: value }));
+      });
+      wrapper.appendChild(input);
+      const icon = bar.querySelector("#volume-icon") ||
+        bar.querySelector("[aria-label*='mute' i], button[aria-label*='volume' i], tp-yt-paper-icon-button[aria-label*='volume' i]");
+      const button = icon?.closest("tp-yt-paper-icon-button, button, [role='button']") || icon;
+      const group = button?.closest("#volume-container, .volume-controls, .volume");
+      const anchor = group && bar.contains(group) ? group : button;
+      if (anchor && bar.contains(anchor)) anchor.after(wrapper);
+      else (bar.querySelector(".right-controls-buttons, .right-controls, #right-controls") || bar).appendChild(wrapper);
+      volumeControl = input;
+    }
+    document.dispatchEvent(new CustomEvent("eytm-volume-get"));
   }
 
   function overArtwork(event) {
@@ -549,8 +596,15 @@
     if (siteVolume === null) return;
     const delta = event.deltaMode === 1 ? event.deltaY * 16 :
       event.deltaMode === 2 ? event.deltaY * 100 : event.deltaY;
-    const step = Math.min(10, Math.max(1, Math.round(5 * Math.abs(delta) / 100)));
-    const volume = Math.max(0, Math.min(100, siteVolume + (delta < 0 ? step : -step)));
+    const now = Date.now();
+    if (now - lastWheelTime > 200 || Math.sign(wheelRemainder) !== Math.sign(delta)) wheelRemainder = 0;
+    lastWheelTime = now;
+    wheelRemainder += delta;
+    const ticks = Math.min(3, Math.floor(Math.abs(wheelRemainder) / 80));
+    if (!ticks) return;
+    wheelRemainder -= Math.sign(wheelRemainder) * ticks * 80;
+    const step = ticks * 5;
+    const volume = Math.max(0, Math.min(100, siteVolume - Math.sign(delta) * step));
     document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: volume }));
     if (volumeNotice) {
       volumeNotice.textContent = (siteVolume ?? volume) + "%";
@@ -576,6 +630,7 @@
   }
 
   function update() {
+    ensureVolumeControl();
     restoreDockedPlayer();
     syncMiniPlayer();
     ensurePlayerButton();

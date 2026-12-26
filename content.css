@@ -321,3 +321,61 @@ html.ja-mini-docked .ja-cover { visibility: hidden !important; }
   cursor: pointer;
 }
 .ja-docked-controls button:hover, .ja-docked-controls button:focus-visible { background: #515259; }
+
+/* Keep the volume control visible and use a Material-style red track. */
+html.ja-active ytmusic-player-bar:has(.ja-native-volume) #volume-slider {
+  display: none !important;
+}
+.ja-native-volume {
+  display: inline-flex !important;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 8px 0 3px;
+  height: 40px;
+}
+.ja-native-volume input {
+  --volume: 50%;
+  appearance: none;
+  -webkit-appearance: none;
+  width: clamp(68px, 7vw, 112px);
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.ja-native-volume input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 8px;
+  background: linear-gradient(to right, #ff1744 0 var(--volume), #626268 var(--volume) 100%);
+}
+.ja-native-volume input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: #ff1744;
+  box-shadow: 0 0 0 0 #ff174433;
+  transition: box-shadow .18s ease, transform .18s ease;
+}
+.ja-native-volume input:hover::-webkit-slider-thumb,
+.ja-native-volume input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 8px #ff174433;
+  transform: scale(1.08);
+}
+.ja-native-volume input:active::-webkit-slider-thumb {
+  box-shadow: 0 0 0 12px #ff174444;
+  transform: scale(1.15);
+}
+.ja-native-volume input:focus-visible { outline: 2px solid #ff6680; outline-offset: 2px; border-radius: 8px; }
+.ja-volume-notice {
+  font: 700 22px Arial, sans-serif !important;
+  padding: 6px 13px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ja-native-volume input::-webkit-slider-thumb { transition: none; }
+}
