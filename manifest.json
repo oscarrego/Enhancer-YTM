@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Just Audio for YT Music",
+  "version": "1.0.4",
+  "description": "Show the current track artwork in the YouTube Music player with a reversible toggle.",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Just Audio for YT Music",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [{
+    "matches": ["https://music.youtube.com/*"],
+    "js": ["content.js"],
+    "css": ["content.css"],
+    "run_at": "document_idle"
+  }]
+}

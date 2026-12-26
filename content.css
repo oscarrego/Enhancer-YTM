@@ -1,0 +1,21 @@
+/* A separate layer stays above the player even when its video container changes. */
+.ja-cover {
+  position: fixed !important;
+  display: none;
+  overflow: hidden !important;
+  background: #080808 !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+  border-radius: 8px;
+}
+.ja-cover > img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  pointer-events: none !important;
+}
