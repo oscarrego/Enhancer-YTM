@@ -167,13 +167,13 @@
     classes.toggle("ja-hide-thumbnails", settings.master && settings.thumbnails);
     classes.toggle("ja-hide-avatars", settings.master && settings.avatars);
     classes.toggle("ja-hide-other", settings.master && settings.otherImages);
-    enabled = settings.master && settings.video;
+    enabled = settings.master && (settings.video || settings.showArtwork);
     update();
   }
 
   function update() {
     if (!enabled || !document.body) { if (overlay) remove(); return; }
-    preferSongPlayback();
+    if (settings.video) preferSongPlayback();
     ensureOverlay();
     overlay.classList.toggle("ja-black-cover", !settings.showArtwork);
     if (!settings.showArtwork) {

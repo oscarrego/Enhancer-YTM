@@ -7,7 +7,7 @@ A Chromium extension for music.youtube.com. Open the toolbar popup for the class
 - **Thumbnails** hides track and album images in lists.
 - **Avatars** hides user and channel profile images.
 - **Other images** hides supported page banners and header artwork.
-- **Show thumbnail only** displays the current track artwork over the player when Video is enabled. When off, the cover is black.
+- **Show thumbnail only** displays the current track artwork over the player independently of Video. With Video enabled and Show thumbnail only off, the cover is black.
 
 Artwork requests larger versions first and swaps images as they become available. The site controls which media streams it downloads. When Song mode is unavailable, video may continue playing behind the cover.
 

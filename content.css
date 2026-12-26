@@ -42,3 +42,22 @@ html.ja-hide-other ytmusic-responsive-header-renderer .background {
   visibility: hidden !important;
 }
 .ja-cover.ja-black-cover > img { visibility: hidden !important; }
+
+/* The Up Next queue uses its own renderer, separate from browse lists. */
+html.ja-hide-thumbnails ytmusic-player-queue-item img,
+html.ja-hide-thumbnails ytmusic-playlist-panel-video-renderer img,
+html.ja-hide-thumbnails ytmusic-playlist-shelf-renderer .thumbnail img,
+html.ja-hide-thumbnails ytmusic-shelf-renderer .thumbnail img {
+  visibility: hidden !important;
+}
+html.ja-hide-avatars ytmusic-settings-button img,
+html.ja-hide-avatars ytmusic-account-item-renderer img,
+html.ja-hide-avatars ytmusic-compact-link-renderer .avatar,
+html.ja-hide-avatars ytmusic-artist-thumbnail-renderer img {
+  visibility: hidden !important;
+}
+html.ja-hide-other ytmusic-detail-header-renderer .background-container,
+html.ja-hide-other ytmusic-responsive-header-renderer .background-image,
+html.ja-hide-other ytmusic-visual-header-renderer #background {
+  background-image: none !important;
+}
