@@ -16,7 +16,7 @@ A Chromium extension for customizing the YouTube Music player.
 - **Quick Actions** - right-click the playing artwork for repeat, shuffle, miniplayer and Copy music URL.
 - **Volume** - optionally hold the right mouse button over the artwork and scroll to adjust the same volume used by the player.
 - **Quick toggle** - switch Enhancer on or off from its music-note button in the player.
-- **Player menu** - keep Add to queue, Download, Save to playlist, Share and Report in the player’s three-dot menu.
+- **Player menu** - choose which actions appear in the three-dot menu. Download uses YouTube Music unless you enable the external handoff.
 - **Download handoff** - optionally open a configured app or website and copy the track URL for manual use.
 - **Settings backup** - export and import settings as JSON.
 

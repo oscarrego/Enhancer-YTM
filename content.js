@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, externalDownload: false, downloadSite: "" };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -21,6 +21,10 @@
   let lastWheelTime = 0;
   let volumeNotice = null;
   let noticeTimer = 0;
+  let cachedArtwork = null;
+  let cachedTrack = "";
+  let miniCard = null;
+  let trackInfo = null;
   document.addEventListener("eytm-volume-state", event => {
     if (!Number.isFinite(event.detail)) return;
     siteVolume = Math.max(0, Math.min(100, event.detail));
@@ -137,6 +141,10 @@
     overlay.setAttribute("aria-hidden", "true");
     picture = document.createElement("img");
     picture.alt = "";
+    if (!settings.blackout && cachedArtwork && cachedTrack && cachedTrack === musicUrl()) {
+      picture.src = cachedArtwork;
+      loaded = true;
+    }
     overlay.appendChild(picture);
     volumeNotice = document.createElement("span");
     volumeNotice.className = "ja-volume-notice";
@@ -165,6 +173,8 @@
           picture.replaceWith(probe);
           picture = probe;
           loaded = true;
+          cachedArtwork = probe.src;
+          cachedTrack = musicUrl();
           position();
         };
         if (probe.decode) probe.decode().then(commit, commit);
@@ -257,9 +267,6 @@
       button.innerHTML = noteIcon;
       button.addEventListener("click", () => {
         settings = { ...settings, active: !settings.active };
-        button.classList.remove("ja-toggle-pulse");
-        void button.offsetWidth;
-        button.classList.add("ja-toggle-pulse");
         applySettings();
         chrome.storage.local.set({ settings });
       });
@@ -395,17 +402,137 @@
       bar?.querySelector(".toggle-player-page-button, #toggle-player-page-button");
   }
 
-  function openMiniPlayer() {
+  function togglePlayback() {
+    const video = currentMedia();
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => notify("Could not resume playback"));
+    else video.pause();
+  }
+
+  let lastMiniCollapse = 0;
+  function collapseNativePage() {
     const toggle = playerPageToggle();
-    if (!toggle) return;
-    const label = [toggle.getAttribute("aria-label"), toggle.title].join(" ").toLowerCase();
-    const layout = document.querySelector("ytmusic-app-layout");
-    if (/close player page|collapse|minimize|minimise/.test(label) ||
-        layout?.hasAttribute("player-page-open")) {
-      const button = toggle.matches("button, [role='button']") ? toggle :
-        toggle.querySelector("button, [role='button']") || toggle;
-      button.click();
+    const label = [toggle?.getAttribute("aria-label"), toggle?.title].join(" ").toLowerCase();
+    if (!toggle || !(/close player page|collapse|minimize|minimise/.test(label) ||
+        document.querySelector("ytmusic-app-layout")?.hasAttribute("player-page-open"))) return;
+    if (Date.now() - lastMiniCollapse < 300) return;
+    lastMiniCollapse = Date.now();
+    const button = toggle.matches("button, [role='button']") ? toggle :
+      toggle.querySelector("button, [role='button']") || toggle;
+    button.click();
+  }
+
+  function closeMiniPlayer(stop = false, expand = false) {
+    if (stop) collapseNativePage();
+    miniCard?.remove();
+    miniCard = null;
+    document.documentElement.classList.remove("ja-mini-open");
+    if (stop) currentMedia()?.pause();
+    if (expand) {
+      const toggle = playerPageToggle();
+      const label = [toggle?.getAttribute("aria-label"), toggle?.title].join(" ").toLowerCase();
+      if (/open player page|expand|maximize|maximise/.test(label)) {
+        const button = toggle.matches("button, [role='button']") ? toggle :
+          toggle.querySelector("button, [role='button']") || toggle;
+        button.click();
+      }
     }
+  }
+
+  function syncMiniPlayer() {
+    if (!miniCard) return;
+    collapseNativePage();
+    const image = miniCard.querySelector("img");
+    const src = (loaded && picture?.src) ||
+      document.querySelector("ytmusic-player-bar .content-info-wrapper img, ytmusic-player-bar img")?.currentSrc;
+    if (!settings.blackout && src && image.src !== src) image.src = src;
+    if (settings.blackout) image.removeAttribute("src");
+    miniCard.classList.toggle("ja-mini-blackout", settings.blackout);
+    const center = miniCard.querySelector(".ja-mini-play");
+    center.setAttribute("aria-label", currentMedia()?.paused ? "Play music" : "Pause music");
+    center.dataset.paused = String(!!currentMedia()?.paused);
+    const bar = document.querySelector("ytmusic-player-bar")?.getBoundingClientRect();
+    miniCard.style.bottom = Math.max(12, bar && bar.top > innerHeight * .5 ? innerHeight - bar.top + 12 : 84) + "px";
+  }
+
+  function openMiniPlayer() {
+    if (miniCard) return;
+    const card = document.createElement("aside");
+    card.className = "ja-mini-card";
+    card.setAttribute("aria-label", "Miniplayer");
+    const center = document.createElement("div");
+    center.className = "ja-mini-center";
+    const image = document.createElement("img");
+    image.alt = "";
+    const brand = document.createElement("span");
+    brand.className = "ja-mini-brand";
+    brand.innerHTML = noteIcon + '<span>Enhancer<small>for YouTube Music</small></span>';
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "ja-mini-play";
+    play.title = "Play or pause";
+    play.addEventListener("click", togglePlayback);
+    center.append(image, brand, play);
+    function corner(label, symbol, action, side) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ja-mini-corner ja-mini-" + side;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      button.innerHTML = symbol;
+      button.addEventListener("click", action);
+      card.appendChild(button);
+    }
+    card.appendChild(center);
+    corner("Expand player", '<svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>', () => closeMiniPlayer(false, true), "left");
+    corner("Close and stop playback", '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>', () => closeMiniPlayer(true), "right");
+    document.body.appendChild(card);
+    miniCard = card;
+    document.documentElement.classList.add("ja-mini-open");
+    collapseNativePage();
+    syncMiniPlayer();
+  }
+
+  function clearTrackInfo() {
+    trackInfo?.remove();
+    trackInfo = null;
+    for (const el of document.querySelectorAll(".ja-track-source")) el.classList.remove("ja-track-source");
+  }
+
+  function ensureTrackInfo() {
+    const bar = document.querySelector("ytmusic-player-bar");
+    if (!settings.active || !bar) { clearTrackInfo(); return; }
+    const area = bar.querySelector(".content-info-wrapper") || bar.querySelector(".middle-controls");
+    const title = area?.querySelector(".title");
+    const subtitle = area?.querySelector(".subtitle, .byline");
+    if (!title || !subtitle) { clearTrackInfo(); return; }
+    if (!trackInfo?.isConnected || !area.contains(trackInfo)) {
+      clearTrackInfo();
+      trackInfo = document.createElement("div");
+      trackInfo.className = "ja-track-info";
+      for (const name of ["title", "artist", "stats"]) {
+        const line = document.createElement("span");
+        line.className = "ja-track-" + name;
+        trackInfo.appendChild(line);
+      }
+      title.before(trackInfo);
+    }
+    const detail = subtitle.textContent.trim();
+    const artist = detail.split(/\s*[•·|]\s*/)[0];
+    const counts = detail.match(/[\d.,]+\s*[KMB]?\s*(?:views|likes)\b/gi) || [];
+    if (!counts.some(value => /likes/i.test(value))) {
+      const like = document.querySelector("ytmusic-player-page ytmusic-like-button-renderer [aria-label*='likes' i], ytmusic-player-page ytmusic-like-button-renderer[aria-label*='likes' i]");
+      const match = like?.getAttribute("aria-label")?.match(/[\d.,]+\s*[KMB]?\s*likes\b/i);
+      if (match) counts.push(match[0]);
+    }
+    const values = [title.textContent.trim(), artist, counts.join(" · ")];
+    ["title", "artist", "stats"].forEach((name, index) => {
+      const line = trackInfo.querySelector(".ja-track-" + name);
+      if (line.textContent !== values[index]) line.textContent = values[index];
+      line.hidden = !values[index];
+    });
+    title.classList.add("ja-track-source");
+    subtitle.classList.add("ja-track-source");
   }
 
   const popupSelector = "ytmusic-menu-popup-renderer";
@@ -415,12 +542,35 @@
     "ytmusic-menu-item-renderer"
   ].join(",");
   const playerMenuItems = [
-    ["Add to queue", '<path d="M3 6h12M3 11h12M3 16h7m7-3v7m-3-3h6"/>'],
-    ["Download", '<path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/>'],
-    ["Save to playlist", '<path d="M3 6h15M3 11h15M3 16h8m6-3v8m-4-4h8"/>'],
-    ["Share", '<path d="m14 4 7 7-7 7v-5c-5 0-8 2-11 6 0-8 4-12 11-12z"/>'],
-    ["Report", '<path d="M5 21V4c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>']
+    ["menuStartMix", "Start mix"],
+    ["menuPlayNext", "Play next"],
+    ["menuAddQueue", "Add to queue"],
+    ["menuLike", "Like / unlike"],
+    ["menuDownload", "Download"],
+    ["menuPlaylist", "Save to playlist"],
+    ["menuRemoveQueue", "Remove from queue"],
+    ["menuArtist", "Go to artist"],
+    ["menuShare", "Share"],
+    ["menuReport", "Report"],
+    ["menuPin", "Pin to Listen again"],
+    ["menuDismiss", "Dismiss queue"],
+    ["menuStats", "Stats for nerds"],
   ];
+  const menuPaths = {
+    "Start mix": '<path d="M9 8a6 6 0 0 0 0 8m6-8a6 6 0 0 1 0 8M5 4a11 11 0 0 0 0 16M19 4a11 11 0 0 1 0 16"/><circle cx="12" cy="12" r="1"/>',
+    "Play next": '<path d="M3 6h14M3 11h14M3 16h8m4-3 5 3-5 3z"/>',
+    "Like / unlike": '<path d="M8 10 12 3c3 0 3 3 2 6h5a2 2 0 0 1 2 2l-2 8H8zM3 10h5v10H3z"/>',
+    "Remove from queue": '<circle cx="12" cy="12" r="9"/><path d="M7 12h10"/>',
+    "Go to artist": '<circle cx="9" cy="7" r="3"/><path d="M3 19c0-5 12-5 12 0m2-8v7m0-7 5-1v6"/>',
+    "Pin to Listen again": '<path d="m8 3 11 11m-9-9-3 7-3 1 7 7 1-3 6-4M11 17l-6 5"/>',
+    "Dismiss queue": '<path d="M3 6h17M3 11h12M3 16h8m5-2 5 6m0-6-5 6"/>',
+    "Stats for nerds": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 16v-4m4 4V8m4 8v-6"/>',
+    "Add to queue": '<path d="M3 6h12M3 11h12M3 16h7m7-3v7m-3-3h6"/>',
+    "Download": '<path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/>',
+    "Save to playlist": '<path d="M3 6h15M3 11h15M3 16h8m6-3v8m-4-4h8"/>',
+    "Share": '<path d="m14 4 7 7-7 7v-5c-5 0-8 2-11 6 0-8 4-12 11-12z"/>',
+    "Report": '<path d="M5 21V4c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>'
+  };
   let playerMenu = null;
   let menuTrigger = null;
 
@@ -436,7 +586,10 @@
     return items.find(item => {
       const text = (item.querySelector("yt-formatted-string, .text, .title")?.textContent ||
         item.textContent || "").trim().replace(/\s+/g, " ").toLowerCase();
-      return text === label.toLowerCase() || text.startsWith(label.toLowerCase() + " ");
+      const aliases = label === "Like / unlike"
+        ? ["add to liked songs", "remove from liked songs", "like", "unlike"]
+        : [label.toLowerCase()];
+      return aliases.some(name => text === name || text.startsWith(name + " "));
     });
   }
 
@@ -495,7 +648,9 @@
     const menu = document.createElement("div");
     menu.className = "ja-player-menu";
     menu.setAttribute("role", "menu");
-    for (const [label, path] of playerMenuItems) {
+    for (const [setting, label] of playerMenuItems) {
+      if (!settings[setting]) continue;
+      const path = menuPaths[label] || '<path d="M4 6h16M4 12h16M4 18h10"/>';
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("role", "menuitem");
@@ -513,6 +668,12 @@
       });
       menu.appendChild(button);
     }
+    if (!menu.children.length) {
+      const empty = document.createElement("span");
+      empty.className = "ja-menu-empty";
+      empty.textContent = "No actions selected";
+      menu.appendChild(empty);
+    }
     document.body.appendChild(menu);
     playerMenu = menu;
     const anchor = trigger.getBoundingClientRect(), box = menu.getBoundingClientRect();
@@ -524,6 +685,19 @@
   }
 
   // Capture the site trigger before its pointer handlers can open a second menu.
+  window.addEventListener("click", event => {
+    if (!miniCard || !event.isTrusted || !(event.target instanceof Element)) return;
+    const toggle = playerPageToggle();
+    if (toggle?.contains(event.target)) {
+      const label = [toggle.getAttribute("aria-label"), toggle.title].join(" ").toLowerCase();
+      closeMiniPlayer();
+      if (/close player page|collapse|minimize|minimise/.test(label)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
   function playerMenuTrigger(target) {
     const bar = target instanceof Element && target.closest("ytmusic-player-bar");
     if (!bar) return null;
@@ -551,6 +725,7 @@
     if (event.key === "Escape") { closePlayerMenu(); return; }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       const buttons = [...playerMenu.querySelectorAll("button")];
+      if (!buttons.length) return;
       const index = buttons.indexOf(document.activeElement);
       buttons[(index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length].focus();
       event.preventDefault();
@@ -674,6 +849,7 @@
     if (artworkMenu && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       const buttons = [...artworkMenu.querySelectorAll("button:not(:disabled)")];
       if (!buttons.length) return;
+      if (!buttons.length) return;
       const index = buttons.indexOf(document.activeElement);
       buttons[(index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length].focus();
       event.preventDefault();
@@ -715,6 +891,8 @@
     if (!settings.active) {
       closePlayerMenu();
       closeArtworkMenu();
+      if (miniCard) closeMiniPlayer();
+      clearTrackInfo();
     }
     const classes = document.documentElement.classList;
     classes.toggle("ja-active", settings.active);
@@ -730,6 +908,8 @@
   function update() {
     ensureVolumeControl();
     ensurePlaylistShortcut();
+    ensureTrackInfo();
+    syncMiniPlayer();
     ensurePlayerButton();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
@@ -772,7 +952,10 @@
       applySettings();
     }
   });
-  document.addEventListener("yt-navigate-finish", update);
+  document.addEventListener("yt-navigate-finish", () => {
+    if (miniCard) requestAnimationFrame(syncMiniPlayer);
+    update();
+  });
   document.addEventListener("load", event => {
     if (event.target instanceof HTMLImageElement && event.target.closest("ytmusic-player-bar"))
       update();

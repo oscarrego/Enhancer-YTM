@@ -299,3 +299,12 @@ main { min-width: 0; width: 100%; }
   }
   .panels { columns: 1; }
 }
+
+.menu-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 8px;
+  margin-top: 8px;
+}
+.compact-setting { align-items: center; font-size: 14px; padding: 4px 0; }
+#power .power-track, #power .power-track i { transition-duration: .07s; }

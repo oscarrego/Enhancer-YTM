@@ -27,6 +27,7 @@
     <a href="#layout"><svg><use href="#i-layout"/></svg>Layout</a>
     <a href="#mouse"><svg><use href="#i-mouse"/></svg>Volume</a>
     <a href="#quick-actions"><svg><use href="#i-player"/></svg>Quick Actions</a>
+    <a href="#player-menu"><svg><use href="#i-layout"/></svg>Player menu</a>
     <a href="#downloads"><svg><use href="#i-backup"/></svg>Download handoff</a>
     <a href="#backup"><svg><use href="#i-backup"/></svg>Backup</a>
   </nav>
@@ -36,7 +37,7 @@
         <h2>Player</h2>
         <label class="setting"><input type="checkbox" data-setting="onlyArtwork"><span><strong>Only thumbnail</strong><small>Show track artwork over video and prefer Song mode.</small></span></label>
         <label class="setting"><input type="checkbox" data-setting="hideLikes"><span><strong>Hide like and dislike</strong><small>Remove the like and dislike buttons from the player bar.</small></span></label>
-        <label class="setting"><input type="checkbox" data-setting="blackout"><span><strong>Blackout</strong><small>Show the Enhancer logo on black instead of artwork.</small></span></label>
+        <label class="setting"><input type="checkbox" data-setting="blackout"><span><strong>Blackout</strong><small>Save visual data by hiding artwork and showing the Enhancer logo on black.</small></span></label>
       </section>
       <section id="images" class="panel">
         <h2>Illustration visibility</h2>
@@ -55,9 +56,28 @@
         <h2>Quick Actions</h2>
         <small>Right-click the playing artwork for Loop, Shuffle, Miniplayer and Copy music URL.</small>
       </section>
+      <section id="player-menu" class="panel">
+        <h2>Player menu</h2>
+        <small>Choose which actions appear in the three-dot menu.</small>
+        <div class="menu-settings">
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuStartMix"><span>Start mix</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuPlayNext"><span>Play next</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuAddQueue"><span>Add to queue</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuLike"><span>Like / unlike</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuDownload"><span>Download</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuPlaylist"><span>Save to playlist</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuRemoveQueue"><span>Remove from queue</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuArtist"><span>Go to artist</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuShare"><span>Share</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuReport"><span>Report</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuPin"><span>Pin to Listen again</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuDismiss"><span>Dismiss queue</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuStats"><span>Stats for nerds</span></label>
+        </div>
+      </section>
       <section id="downloads" class="panel">
         <h2>Download handoff</h2>
-        <label class="setting"><input type="checkbox" data-setting="externalDownload"><span><strong>Use an external app</strong><small>Replace Download with opening your chosen app and copying the music URL.</small></span></label>
+        <label class="setting"><input type="checkbox" data-setting="externalDownload"><span><strong>Override YouTube Music Download</strong><small>When off, Download uses YouTube Music. When on, open your app and copy the music URL.</small></span></label>
         <label class="download-url-label" for="download-site">App or website URL</label>
         <input id="download-site" type="url" placeholder="https://example.com" autocomplete="off">
         <small id="download-status" aria-live="polite">Choose a trusted app that supports your own or authorized music.</small>

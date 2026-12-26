@@ -438,3 +438,91 @@ html.ja-active ytmusic-player-bar .middle-controls .subtitle {
   white-space: nowrap !important;
   line-height: 1.3 !important;
 }
+
+/* Three lines beside the cover, using the metadata available in the player. */
+html.ja-active .ja-track-source { display: none !important; }
+.ja-track-info {
+  display: grid;
+  min-width: 0;
+  max-width: clamp(150px, 24vw, 360px);
+  line-height: 1.3;
+  text-align: left;
+}
+.ja-track-info span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ja-track-info [hidden] { display: none !important; }
+.ja-track-title { color: #fff; font-weight: 600; }
+.ja-track-artist, .ja-track-stats { color: #b9b9bd; font-size: 13px; }
+.ja-menu-empty { padding: 10px; color: #bbb; font: 14px Arial, sans-serif; }
+
+.ja-mini-card {
+  position: fixed;
+  right: 16px;
+  width: min(432px, calc(100vw - 32px));
+  aspect-ratio: 16 / 9;
+  z-index: 2147483644;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #080808;
+  box-shadow: 0 5px 20px #0008;
+}
+.ja-mini-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #080808;
+}
+.ja-mini-center > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ja-mini-brand { display: none; align-items: center; gap: 8px; color: #ff1744; font: 600 22px Arial, sans-serif; }
+.ja-mini-brand svg { width: 42px; height: 42px; }
+.ja-mini-brand small { display: block; font: 11px Arial, sans-serif; }
+.ja-mini-blackout .ja-mini-center > img { display: none; }
+.ja-mini-blackout .ja-mini-brand { display: flex; }
+.ja-mini-corner, .ja-mini-play {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 0;
+  color: white;
+  cursor: pointer;
+}
+.ja-mini-corner {
+  top: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: #202124b8;
+}
+.ja-mini-left { left: 8px; }
+.ja-mini-right { right: 8px; }
+.ja-mini-corner svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.ja-mini-play {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: transparent;
+}
+.ja-mini-play:hover, .ja-mini-play:focus-visible { background: #20212466; }
+html.ja-mini-open ytmusic-player-page,
+html.ja-mini-open .ja-cover { visibility: hidden !important; pointer-events: none !important; }
+
+.ja-mini-play:hover::after, .ja-mini-play:focus-visible::after {
+  content: "Ⅱ";
+  font: 600 22px Arial, sans-serif;
+  color: white;
+}
+.ja-mini-play[data-paused="true"]:hover::after,
+.ja-mini-play[data-paused="true"]:focus-visible::after { content: "▶"; }
