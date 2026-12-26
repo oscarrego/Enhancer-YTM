@@ -2,7 +2,7 @@
 
 A standalone Chromium extension for music.youtube.com. Artwork mode hides the visible video and displays the current track's player-bar artwork. The toolbar popup switches it on or off and remembers the setting.
 
-The artwork is placed over the visible player while playback continues underneath. Turning artwork mode off restores the picture. This visual overlay does not stop video downloads.
+With artwork mode enabled, the extension selects the Song option when YouTube Music exposes its Song/Video selector and Video is preferred. The site controls which streams it downloads. If Song mode is unavailable, artwork still covers the player and video may continue downloading and decoding. Turning artwork mode off restores the picture.
 
 ## Install
 

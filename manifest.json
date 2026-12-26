@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Just Audio for YT Music",
-  "version": "1.0.4",
-  "description": "Show the current track artwork in the YouTube Music player with a reversible toggle.",
+  "version": "1.0.5",
+  "description": "Prefer Song playback and display track artwork in YouTube Music.",
   "permissions": ["storage"],
   "action": {
     "default_title": "Just Audio for YT Music",

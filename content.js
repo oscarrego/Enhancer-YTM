@@ -7,6 +7,7 @@
   let generation = 0;
   let loaded = false;
   let frame = 0;
+  let lastSongAttempt = 0;
 
   function sources() {
     const urls = [];
@@ -141,8 +142,26 @@
     });
   }
 
+  function preferSongPlayback() {
+    // Ask YouTube Music to use its own Song playback option when Video is preferred.
+    const toggle = document.querySelector("ytmusic-av-toggle");
+    if (!toggle) return;
+    const song = toggle.querySelector(
+      ".song-button, #song-button, button[aria-label='Song'], [role='button'][aria-label='Song']"
+    );
+    if (!song || !song.getClientRects().length) return;
+    const video = toggle.querySelector(".video-button, #video-button, button[aria-label='Video']");
+    const videoSelected = toggle.getAttribute("playback-mode") === "OMV_PREFERRED" ||
+      video?.getAttribute("aria-pressed") === "true" ||
+      video?.getAttribute("aria-selected") === "true";
+    if (videoSelected && Date.now() - lastSongAttempt > 5000) {
+      lastSongAttempt = Date.now();
+      song.click();
+    }
+  }
   function update() {
     if (!enabled || !document.body) { if (overlay) remove(); return; }
+    preferSongPlayback();
     ensureOverlay();
     const urls = sources();
     const newKey = JSON.stringify(urls);
@@ -180,6 +199,12 @@
   const observer = new MutationObserver(scheduleUpdate);
   const watchedBars = new WeakSet();
   function watchPlayerBar() {
+    const toggle = document.querySelector("ytmusic-av-toggle");
+    if (toggle && !watchedBars.has(toggle)) {
+      watchedBars.add(toggle);
+      observer.observe(toggle, { attributes: true, subtree: true,
+        attributeFilter: ["playback-mode", "aria-pressed", "aria-selected"] });
+    }
     const bar = document.querySelector("ytmusic-player-bar");
     if (bar && !watchedBars.has(bar)) {
       watchedBars.add(bar);
