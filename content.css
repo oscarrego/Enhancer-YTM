@@ -249,3 +249,10 @@ html.ja-active ytmusic-nav-bar #right-content {
 .ja-art-menu button > i { display: grid; place-items: center; }
 .ja-art-menu button > i svg { width: 17px; height: 17px; }
 .ja-art-menu button:hover, .ja-art-menu button:focus-visible { background: #555558; }
+/* Keep only Enhancer's player button when the legacy control is also present. */
+ytmusic-player-bar #video_button_mmfytb_thunderarea { display: none !important; }
+.ja-player-toggle { width: 30px; height: 30px; padding: 2px; margin: 0 3px; }
+.ja-volume-notice {
+  padding: 5px 10px !important;
+  font: 700 16px Arial, sans-serif !important;
+}

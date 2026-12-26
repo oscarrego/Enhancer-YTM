@@ -283,17 +283,27 @@
     const match = kind === "loop"
       ? ".repeat, #repeat, [aria-label*='Repeat' i], [title*='Repeat' i]"
       : ".shuffle, #shuffle, [aria-label*='Shuffle' i], [title*='Shuffle' i]";
-    const found = bar?.querySelector(match);
+    const found = [...(bar?.querySelectorAll(match) || [])].find(el => !el.closest("#video_button_mmfytb_thunderarea"));
     return found?.closest("tp-yt-paper-icon-button, button, [role='button']") || found || null;
+  }
+
+  function repeatState(control) {
+    if (!control) return "off";
+    const label = [control.getAttribute("aria-label"), control.title].join(" ").toLowerCase();
+    if (/repeat one|repeat 1|one track/.test(label) ||
+        control.querySelector('[icon*="repeat-one" i]')) return "one";
+    if (/repeat all|all tracks/.test(label)) return "all";
+    return "off";
   }
 
   function controlOn(control, kind) {
     if (!control) return false;
+    if (kind === "loop") return repeatState(control) === "one";
     const pressed = control.getAttribute("aria-pressed");
     if (pressed !== null) return pressed === "true";
     const label = (control.getAttribute("aria-label") || control.title || "").toLowerCase();
-    if (/\boff\b|disabled|not repeating|not shuffling/.test(label)) return false;
-    if (/\bon\b|repeat all|repeat one|shuffling/.test(label)) return true;
+    if (/\boff\b|disabled|not shuffling/.test(label)) return false;
+    if (/\bon\b|shuffling/.test(label)) return true;
     return control.classList.contains("style-default-active") ||
       control.classList.contains("is-active") || control.classList.contains("active");
   }
@@ -409,11 +419,13 @@
         if (!control) return;
         const want = !controlOn(control, kind);
         button.disabled = true;
-        const attempts = kind === "loop" && !want ? 3 : 1;
+        const attempts = kind === "loop" ? 3 : 1;
         for (let attempt = 0; attempt < attempts; attempt++) {
           control.click();
-          await new Promise(resolve => setTimeout(resolve, 160));
-          if (controlOn(nativeControl(kind), kind) === want) break;
+          await new Promise(resolve => setTimeout(resolve, 180));
+          const current = nativeControl(kind);
+          if (kind === "loop" ? repeatState(current) === (want ? "one" : "off")
+                              : controlOn(current, kind) === want) break;
         }
         refresh();
       });
@@ -471,7 +483,7 @@
     if (delta < 0 && media.muted) media.muted = false;
     const volume = media.muted ? 0 : Math.round(media.volume * 100);
     if (volumeNotice) {
-      volumeNotice.textContent = "Volume " + volume + "%";
+      volumeNotice.textContent = volume + "%";
       volumeNotice.classList.add("visible");
       clearTimeout(noticeTimer);
       noticeTimer = setTimeout(() => volumeNotice?.classList.remove("visible"), 700);
