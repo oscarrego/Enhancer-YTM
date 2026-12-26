@@ -7,6 +7,8 @@
   pointer-events: none !important;
   box-sizing: border-box !important;
   border-radius: 8px;
+  transition: none !important;
+  will-change: left, top, width, height;
 }
 .ja-cover > img {
   display: block !important;
@@ -15,6 +17,7 @@
   max-width: none !important;
   max-height: none !important;
   object-fit: contain !important;
+  transition: none !important;
   object-position: center !important;
   pointer-events: none !important;
 }

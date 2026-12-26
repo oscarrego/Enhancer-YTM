@@ -1,4 +1,6 @@
-# Extension name ideas
+# Previous extension name ideas
+
+Selected name: Enhancer for YT Music.
 
 1. TuneFrame
 2. CoverTune

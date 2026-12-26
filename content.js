@@ -9,6 +9,8 @@
   let generation = 0;
   let loaded = false;
   let frame = 0;
+  let playerElement = null;
+  let lastGeometry = "";
   let lastSongAttempt = 0;
 
   function sources() {
@@ -63,7 +65,18 @@
     return urls;
   }
 
+  function visibleRect(el) {
+    if (!el?.isConnected || !el.getClientRects().length) return null;
+    if (el.checkVisibility && !el.checkVisibility({ checkVisibilityCSS: true })) return null;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 1 && rect.height > 1 && rect.bottom > 0 &&
+      rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth ? rect : null;
+  }
+
   function playerRect() {
+    const cached = visibleRect(playerElement);
+    if (cached) return cached;
+    playerElement = null;
     const selectors = [
       "ytmusic-player-page ytmusic-player",
       "ytmusic-player-page #player",
@@ -73,11 +86,11 @@
     ];
     for (const selector of selectors) {
       for (const el of document.querySelectorAll(selector)) {
-        const r = el.getBoundingClientRect();
-        const style = getComputedStyle(el);
-        if (r.width >= 100 && r.height >= 80 && r.bottom > 0 &&
-            r.top < innerHeight && style.visibility !== "hidden" &&
-            style.display !== "none") return r;
+        const rect = visibleRect(el);
+        if (rect && rect.width >= 100 && rect.height >= 80) {
+          playerElement = el;
+          return rect;
+        }
       }
     }
     return null;
@@ -89,6 +102,10 @@
     overlay = picture = null;
     key = "";
     loaded = false;
+    playerElement = null;
+    lastGeometry = "";
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
   }
 
   function ensureOverlay() {
@@ -135,12 +152,17 @@
       overlay.style.display = "none";
       return;
     }
+    const geometry = [rect.left, rect.top, rect.width, rect.height]
+      .map(n => Math.round(n * 10) / 10);
+    const signature = geometry.join(",");
+    if (signature === lastGeometry && overlay.style.display === "block") return;
+    lastGeometry = signature;
     Object.assign(overlay.style, {
       display: "block",
-      left: rect.left + "px",
-      top: rect.top + "px",
-      width: rect.width + "px",
-      height: rect.height + "px"
+      left: geometry[0] + "px",
+      top: geometry[1] + "px",
+      width: geometry[2] + "px",
+      height: geometry[3] + "px"
     });
   }
 
@@ -180,11 +202,19 @@
       load(urls);
     }
     position();
+    schedulePosition();
+  }
+
+  // Follow the site's animated player bounds on every paint.
+  function trackPlayer() {
+    frame = 0;
+    if (!enabled || !overlay) return;
+    position();
+    frame = requestAnimationFrame(trackPlayer);
   }
 
   function schedulePosition() {
-    if (frame) return;
-    frame = requestAnimationFrame(() => { frame = 0; position(); });
+    if (enabled && overlay && !frame) frame = requestAnimationFrame(trackPlayer);
   }
   chrome.storage.local.get(["settings"], result => {
     settings = { ...defaults, ...result.settings };
