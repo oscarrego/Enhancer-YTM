@@ -1,5 +1,5 @@
 const defaults = { master: true, video: true, thumbnails: false, avatars: false,
-  otherImages: false, showArtwork: true };
+  otherImages: false };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {

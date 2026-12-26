@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const defaults = { master: true, video: true, thumbnails: false, avatars: false,
-    otherImages: false, showArtwork: true };
+    otherImages: false };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -132,7 +132,7 @@
   function position() {
     if (!enabled || !overlay) return;
     const rect = playerRect();
-    if (!rect || (settings.showArtwork && !loaded)) {
+    if (!rect || !loaded) {
       overlay.style.display = "none";
       return;
     }
@@ -167,7 +167,7 @@
     classes.toggle("ja-hide-thumbnails", settings.master && settings.thumbnails);
     classes.toggle("ja-hide-avatars", settings.master && settings.avatars);
     classes.toggle("ja-hide-other", settings.master && settings.otherImages);
-    enabled = settings.master && (settings.video || settings.showArtwork);
+    enabled = settings.master && settings.video;
     update();
   }
 
@@ -175,12 +175,6 @@
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     if (settings.video) preferSongPlayback();
     ensureOverlay();
-    overlay.classList.toggle("ja-black-cover", !settings.showArtwork);
-    if (!settings.showArtwork) {
-      if (key) { generation++; key = ""; }
-      position();
-      return;
-    }
     const urls = sources();
     const newKey = JSON.stringify(urls);
     if (newKey !== key) {
