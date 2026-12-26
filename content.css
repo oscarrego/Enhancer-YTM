@@ -272,3 +272,52 @@ html.ja-active ytmusic-player-bar #volume-slider:focus-visible {
   outline-offset: 2px;
   border-radius: 8px;
 }
+
+/* The dock stays above the playback bar until the user expands it. */
+html.ja-mini-docked ytmusic-player-page {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.ja-mini-docked .ja-cover { visibility: hidden !important; }
+.ja-docked-player {
+  position: fixed;
+  right: 16px;
+  bottom: 84px;
+  z-index: 2147483645;
+  width: min(300px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid #45464b;
+  border-radius: 12px;
+  background: #202124;
+  color: #fff;
+  box-shadow: 0 6px 24px #0008;
+  font: 14px/1.35 Arial, sans-serif;
+}
+.ja-docked-player > img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 7px;
+  background: #101010;
+}
+.ja-docked-info { display: grid; min-width: 0; gap: 2px; }
+.ja-docked-info strong, .ja-docked-info small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ja-docked-info small { color: #b9b9bd; font-size: 12px; }
+.ja-docked-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+.ja-docked-controls button {
+  border: 0;
+  border-radius: 16px;
+  padding: 7px 9px;
+  background: #38393e;
+  color: #fff;
+  font: 600 12px Arial, sans-serif;
+  cursor: pointer;
+}
+.ja-docked-controls button:hover, .ja-docked-controls button:focus-visible { background: #515259; }

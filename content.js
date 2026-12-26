@@ -17,6 +17,7 @@
   let artworkMenu = null;
   let miniWindow = null;
   let miniView = null;
+  let lastMiniCollapse = 0;
   let siteVolume = null;
   let volumeNotice = null;
   let noticeTimer = 0;
@@ -337,50 +338,108 @@
   }
 
   function barAction(selector) {
-    const el = document.querySelector("ytmusic-player-bar " + selector);
+    const bar = document.querySelector("ytmusic-player-bar");
+    const el = bar?.querySelector(selector);
     if (el) el.click();
   }
 
+  const miniKey = "enhancer-ytm-docked";
+  function rememberMini(docked) {
+    try {
+      if (docked) sessionStorage.setItem(miniKey, "1");
+      else sessionStorage.removeItem(miniKey);
+    } catch (_) {}
+  }
+
+  function nativePlayerExpanded() {
+    const bar = document.querySelector("ytmusic-player-bar");
+    const toggle = bar?.querySelector("[aria-label*='player page' i]") ||
+      bar?.querySelector(".toggle-player-page-button, #toggle-player-page-button");
+    if (!toggle) return null;
+    const expanded = toggle.getAttribute("aria-expanded");
+    const label = [toggle.getAttribute("aria-label"), toggle.title, toggle.textContent].join(" ").toLowerCase();
+    if (expanded === "true" || /close player page|collapse|minimize|minimise/.test(label)) return true;
+    if (expanded === "false" || /expand|open player|maximize|maximise/.test(label)) return false;
+    const layout = document.querySelector("ytmusic-app-layout");
+    if (layout?.hasAttribute("player-page-open")) return true;
+    return null;
+  }
+
+  function setNativePlayerExpanded(want) {
+    const state = nativePlayerExpanded();
+    if (state === null || state === want) return;
+    barAction(".toggle-player-page-button, #toggle-player-page-button, [aria-label*='player page' i]");
+  }
+
+  function closeMiniPlayer(restore = true) {
+    miniWindow?.remove();
+    miniWindow = miniView = null;
+    document.documentElement.classList.remove("ja-mini-docked");
+    rememberMini(false);
+    if (restore) setNativePlayerExpanded(true);
+  }
+
   function syncMiniPlayer() {
-    if (!miniWindow || miniWindow.closed || !miniView) return;
+    if (!miniWindow?.isConnected || !miniView) return;
+    // YouTube Music may reopen its player on track navigation.
+    if (nativePlayerExpanded() === true && Date.now() - lastMiniCollapse > 750) {
+      lastMiniCollapse = Date.now();
+      setNativePlayerExpanded(false);
+    }
     const metadata = navigator.mediaSession?.metadata;
     const title = document.querySelector("ytmusic-player-bar .title")?.textContent?.trim();
     miniView.title.textContent = title || metadata?.title || "Now playing";
     miniView.artist.textContent = metadata?.artist || "";
-    const image = picture?.currentSrc || picture?.src ||
-      document.querySelector("ytmusic-player-bar img")?.currentSrc;
+    const image = (loaded && picture?.src) ||
+      document.querySelector("ytmusic-player-bar img")?.currentSrc || metadata?.artwork?.at(-1)?.src;
     if (image && miniView.image.src !== image) miniView.image.src = image;
     miniView.play.textContent = currentMedia()?.paused ? "Play" : "Pause";
+    const bar = document.querySelector("ytmusic-player-bar")?.getBoundingClientRect();
+    const bottom = bar && bar.top > innerHeight * .5 ? innerHeight - bar.top + 12 : 84;
+    miniWindow.style.bottom = Math.max(12, bottom) + "px";
   }
 
-  async function openMiniPlayer() {
-    if (miniWindow && !miniWindow.closed) { miniWindow.focus(); return; }
-    if (!window.documentPictureInPicture) {
-      barAction(".toggle-player-page-button, #toggle-player-page-button");
-      return;
+  function openMiniPlayer() {
+    if (miniWindow?.isConnected) return;
+    const card = document.createElement("aside");
+    card.className = "ja-docked-player";
+    card.setAttribute("aria-label", "Miniplayer");
+    const image = document.createElement("img");
+    image.alt = "Track artwork";
+    const info = document.createElement("div");
+    info.className = "ja-docked-info";
+    const title = document.createElement("strong");
+    const artist = document.createElement("small");
+    info.append(title, artist);
+    const controls = document.createElement("div");
+    controls.className = "ja-docked-controls";
+    function addButton(label, action) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.addEventListener("click", action);
+      controls.appendChild(button);
+      return button;
     }
-    try {
-      miniWindow = await window.documentPictureInPicture.requestWindow({ width: 340, height: 390 });
-      const doc = miniWindow.document;
-      const style = doc.createElement("style");
-      style.textContent = "body{margin:0;padding:14px;background:#18191c;color:#fff;font:14px Arial,sans-serif;display:grid;gap:9px}img{width:100%;aspect-ratio:1;object-fit:contain;background:#080808;border-radius:10px}strong,small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}small{color:#aaa}div{display:flex;justify-content:center;gap:8px}button{background:#333;color:white;border:0;border-radius:18px;padding:8px 14px;cursor:pointer}";
-      doc.head.appendChild(style);
-      const image = doc.createElement("img"); image.alt = "Track artwork";
-      const title = doc.createElement("strong"), artist = doc.createElement("small");
-      const controls = doc.createElement("div");
-      const previous = doc.createElement("button"), play = doc.createElement("button"), next = doc.createElement("button");
-      previous.textContent = "Previous"; next.textContent = "Next";
-      previous.onclick = () => barAction(".previous-button, #previous-button, [aria-label='Previous']");
-      next.onclick = () => barAction(".next-button, #next-button, [aria-label='Next']");
-      play.onclick = () => barAction("#play-pause-button, .play-pause-button");
-      controls.append(previous, play, next);
-      doc.body.append(image, title, artist, controls);
-      miniView = { image, title, artist, play };
-      miniWindow.addEventListener("pagehide", () => { miniWindow = null; miniView = null; }, { once: true });
-      syncMiniPlayer();
-    } catch (_) {
-      barAction(".toggle-player-page-button, #toggle-player-page-button");
-    }
+    addButton("Previous", () => barAction(".previous-button, #previous-button, [aria-label='Previous']"));
+    const play = addButton("Pause", () => barAction("#play-pause-button, .play-pause-button"));
+    addButton("Next", () => barAction(".next-button, #next-button, [aria-label='Next']"));
+    addButton("Expand", () => closeMiniPlayer());
+    card.append(image, info, controls);
+    document.body.appendChild(card);
+    miniWindow = card;
+    miniView = { image, title, artist, play };
+    rememberMini(true);
+    lastMiniCollapse = Date.now();
+    setNativePlayerExpanded(false);
+    document.documentElement.classList.add("ja-mini-docked");
+    closeArtworkMenu();
+    syncMiniPlayer();
+  }
+
+  function restoreDockedPlayer() {
+    if (!settings.active || miniWindow?.isConnected || !document.body) return;
+    try { if (sessionStorage.getItem(miniKey) === "1") openMiniPlayer(); } catch (_) {}
   }
 
   async function copyMusicUrl(button) {
@@ -442,6 +501,14 @@
     menu.querySelector("button:not(:disabled)")?.focus();
   }
 
+  // A deliberate click on the site's player toggle also restores the dock.
+  document.addEventListener("click", event => {
+    if (!event.isTrusted || !miniWindow || !(event.target instanceof Element)) return;
+    if (event.target.closest("ytmusic-player-bar .toggle-player-page-button, ytmusic-player-bar #toggle-player-page-button, ytmusic-player-bar [aria-label*='player page' i]")) {
+      closeMiniPlayer(false);
+    }
+  }, true);
+
   document.addEventListener("pointerdown", event => {
     if (artworkMenu && !artworkMenu.contains(event.target)) closeArtworkMenu();
     if (event.button === 2 && overArtwork(event)) {
@@ -496,7 +563,7 @@
   function applySettings() {
     if (!settings.active) {
       closeArtworkMenu();
-      if (miniWindow && !miniWindow.closed) miniWindow.close();
+      if (miniWindow) closeMiniPlayer();
     }
     const classes = document.documentElement.classList;
     classes.toggle("ja-active", settings.active);
@@ -504,10 +571,12 @@
     classes.toggle("ja-hide-other", settings.active && settings.otherImages);
     classes.toggle("ja-hide-panel", settings.active && settings.hidePanel);
     enabled = settings.active && (settings.onlyArtwork || settings.blackout);
+    restoreDockedPlayer();
     update();
   }
 
   function update() {
+    restoreDockedPlayer();
     syncMiniPlayer();
     ensurePlayerButton();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
