@@ -211,7 +211,9 @@
   function position() {
     if (!enabled || !overlay) return;
     const raw = playerRect();
-    const rect = raw && safePlayerRect(raw);
+    const rect = raw && safePlayerRect({
+      left: raw.left - 3, top: raw.top - 3, right: raw.right + 3, bottom: raw.bottom + 3
+    });
     if (!rect) {
       overlay.style.display = "none";
       return;
@@ -425,13 +427,73 @@
     target?.click();
   }
 
+  let artMotion = null;
+  function artBounds(img, ratio = 0) {
+    if (!img?.isConnected) return null;
+    const r = img.getBoundingClientRect();
+    const aspect = ratio || (img.naturalWidth / img.naturalHeight);
+    if (!r.width || !r.height || !Number.isFinite(aspect) || aspect <= 0) return null;
+    const width = Math.min(r.width, r.height * aspect), height = width / aspect;
+    return { left: r.left + (r.width - width) / 2, top: r.top + (r.height - height) / 2, width, height };
+  }
+
+  function moveArtwork(from, to, image, destination) {
+    if (artMotion) artMotion();
+    if (!from || !to || !image || !destination || !Element.prototype.animate ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const clone = document.createElement("img");
+    clone.src = image;
+    clone.className = "ja-art-flight";
+    Object.assign(clone.style, {
+      left: from.left + "px", top: from.top + "px",
+      width: from.width + "px", height: from.height + "px"
+    });
+    document.body.appendChild(clone);
+    const oldOpacity = destination.style.opacity;
+    destination.style.opacity = "0";
+    const animation = clone.animate([
+      { transform: "translate(0,0) scale(1,1)" },
+      { transform: "translate(" + (to.left - from.left) + "px," + (to.top - from.top) +
+        "px) scale(" + (to.width / from.width) + "," + (to.height / from.height) + ")" }
+    ], { duration: 280, easing: "cubic-bezier(.2,.75,.25,1)", fill: "both" });
+    const cleanup = () => {
+      animation.cancel();
+      clone.remove();
+      destination.style.opacity = oldOpacity;
+      if (artMotion === cleanup) artMotion = null;
+    };
+    artMotion = cleanup;
+    animation.finished.then(cleanup, cleanup);
+  }
+
+  function updateVideoMask() {
+    document.documentElement.classList.toggle("ja-mask-video",
+      !!(settings.active && (settings.onlyArtwork || settings.blackout || miniWindow || nativeMiniLocked)));
+  }
+
   function closeMiniPlayer(restore = true) {
+    const image = miniView?.image;
+    const from = artBounds(image);
+    const src = image?.currentSrc || image?.src;
+    if (artMotion) artMotion();
     if (restore) setNativeMiniLock(false);
     miniWindow?.remove();
     miniWindow = miniView = null;
     document.documentElement.classList.remove("ja-mini-docked");
     rememberMini(false);
-    if (restore) setNativePlayerExpanded(true);
+    updateVideoMask();
+    if (restore) {
+      setNativePlayerExpanded(true);
+      const deadline = performance.now() + 400;
+      function returnArtwork() {
+        if (miniWindow || !settings.active || !from) return;
+        position();
+        const to = artBounds(picture);
+        if (to && to.width > 100 && overlay?.style.display === "block") moveArtwork(from, to, src, picture);
+        else if (performance.now() < deadline) requestAnimationFrame(returnArtwork);
+      }
+      requestAnimationFrame(returnArtwork);
+    }
   }
 
   function syncMiniPlayer() {
@@ -456,6 +518,9 @@
 
   function openMiniPlayer() {
     if (miniWindow?.isConnected) return;
+    const from = artBounds(picture);
+    const src = picture?.currentSrc || picture?.src;
+    const ratio = picture?.naturalWidth / picture?.naturalHeight;
     setNativeMiniLock(false);
     const card = document.createElement("aside");
     card.className = "ja-docked-player";
@@ -490,7 +555,9 @@
     setNativePlayerExpanded(false);
     document.documentElement.classList.add("ja-mini-docked");
     closeArtworkMenu();
+    updateVideoMask();
     syncMiniPlayer();
+    moveArtwork(from, artBounds(image, ratio), src, image);
   }
 
   function restoreDockedPlayer() {
@@ -498,75 +565,36 @@
     try { if (sessionStorage.getItem(miniKey) === "1") openMiniPlayer(); } catch (_) {}
   }
 
-  // Filter only the menu opened from the player bar.
   const popupSelector = "ytmusic-menu-popup-renderer";
   const itemSelector = [
-    "ytmusic-menu-service-item-renderer",
-    "ytmusic-menu-navigation-item-renderer",
-    "ytmusic-toggle-menu-service-item-renderer",
-    "ytmusic-menu-service-item-download-renderer",
+    "ytmusic-menu-service-item-renderer", "ytmusic-menu-navigation-item-renderer",
+    "ytmusic-toggle-menu-service-item-renderer", "ytmusic-menu-service-item-download-renderer",
     "ytmusic-menu-item-renderer"
   ].join(",");
-  let menuArmed = false;
-  let menuSeen = false;
-  let menuOpenedAt = 0;
-  let menuFrame = 0;
-  const filteredItems = new Set();
-  const menuObserver = new MutationObserver(() => {
-    if (!menuFrame) menuFrame = requestAnimationFrame(() => { menuFrame = 0; filterPlayerMenu(); });
-  });
+  const playerMenuItems = [
+    ["Add to queue", '<path d="M3 6h12M3 11h12M3 16h7m7-3v7m-3-3h6"/>'],
+    ["Download", '<path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/>'],
+    ["Save to playlist", '<path d="M3 6h15M3 11h15M3 16h8m6-3v8m-4-4h8"/>'],
+    ["Share", '<path d="m14 4 7 7-7 7v-5c-5 0-8 2-11 6 0-8 4-12 11-12z"/>'],
+    ["Report", '<path d="M5 21V4c5-4 9 4 15 0v11c-6 4-10-4-15 0"/>']
+  ];
+  let playerMenu = null;
+  let menuTrigger = null;
 
-  function menuLabel(item) {
-    return (item.querySelector("yt-formatted-string, .text, .title")?.textContent ||
-      item.textContent || "").trim().replace(/\s+/g, " ").toLowerCase();
+  function nativePopup() {
+    return [...document.querySelectorAll(popupSelector)].reverse().find(el => el.getClientRects().length);
   }
 
-  function allowedMenuItem(label) {
-    return /^(add to queue|download|save to playlist|share|report)\b/.test(label);
-  }
-
-  function visiblePopup() {
-    return [...document.querySelectorAll(popupSelector)].find(el =>
-      el.getClientRects().length && (!el.checkVisibility || el.checkVisibility({ checkVisibilityCSS: true })));
-  }
-
-  function releasePlayerMenu() {
-    menuArmed = menuSeen = false;
-    menuObserver.disconnect();
-    if (menuFrame) cancelAnimationFrame(menuFrame);
-    menuFrame = 0;
-    for (const item of filteredItems) item.classList.remove("ja-menu-filtered");
-    filteredItems.clear();
-  }
-
-  function filterPlayerMenu() {
-    if (!menuArmed) return;
-    const popup = visiblePopup();
-    if (!popup) {
-      if (menuSeen || Date.now() - menuOpenedAt > 2000) releasePlayerMenu();
-      return;
-    }
-    menuSeen = true;
-    const items = [...popup.querySelectorAll(itemSelector)];
-    if (!items.length) items.push(...popup.querySelectorAll("tp-yt-paper-item, [role='menuitem']"));
-    for (const item of items) {
-      if (item.parentElement?.closest(itemSelector)) continue;
-      const hide = !allowedMenuItem(menuLabel(item));
-      item.classList.toggle("ja-menu-filtered", hide);
-      if (hide) filteredItems.add(item);
-      else filteredItems.delete(item);
-    }
-  }
-
-  function armPlayerMenu() {
-    releasePlayerMenu();
-    menuArmed = true;
-    menuOpenedAt = Date.now();
-    menuObserver.observe(document.body, {
-      childList: true, subtree: true, attributes: true, attributeFilter: ["opened", "hidden", "aria-hidden"]
+  function nativeMenuItem(label) {
+    const popup = nativePopup();
+    if (!popup) return null;
+    let items = [...popup.querySelectorAll(itemSelector)];
+    if (!items.length) items = [...popup.querySelectorAll("tp-yt-paper-item, [role='menuitem']")];
+    return items.find(item => {
+      const text = (item.querySelector("yt-formatted-string, .text, .title")?.textContent ||
+        item.textContent || "").trim().replace(/\s+/g, " ").toLowerCase();
+      return text === label.toLowerCase() || text.startsWith(label.toLowerCase() + " ");
     });
-    requestAnimationFrame(filterPlayerMenu);
-    setTimeout(filterPlayerMenu, 2100);
   }
 
   function downloadAppUrl() {
@@ -576,34 +604,99 @@
     } catch (_) { return ""; }
   }
 
+  function closePlayerMenu() {
+    if (!playerMenu && !menuTrigger) return;
+    playerMenu?.remove();
+    playerMenu = null;
+    const popup = nativePopup();
+    const dropdown = popup?.closest("tp-yt-iron-dropdown, iron-dropdown");
+    if (typeof dropdown?.close === "function") dropdown.close();
+    else if (popup && menuTrigger) menuTrigger.click();
+    menuTrigger?.setAttribute("aria-expanded", "false");
+    menuTrigger = null;
+    requestAnimationFrame(() => {
+      if (!playerMenu) document.documentElement.classList.remove("ja-proxy-menu");
+    });
+  }
+
+  function showPlayerMenu(trigger) {
+    if (playerMenu) { closePlayerMenu(); return; }
+    menuTrigger = trigger;
+    document.documentElement.classList.add("ja-proxy-menu");
+    trigger.click();
+    const menu = document.createElement("div");
+    menu.className = "ja-player-menu";
+    menu.setAttribute("role", "menu");
+    for (const [label, path] of playerMenuItems) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        path + '</svg><span>' + label + '</span>';
+      button.addEventListener("click", () => {
+        const app = label === "Download" && settings.externalDownload ? downloadAppUrl() : "";
+        if (app) {
+          closePlayerMenu();
+          if (!musicUrl()) { notify("Music URL unavailable"); return; }
+          window.open(app, "_blank", "noopener,noreferrer");
+          void copyMusicUrl();
+          return;
+        }
+        const deadline = performance.now() + 700;
+        function runAction() {
+          if (playerMenu !== menu) return;
+          const item = nativeMenuItem(label);
+          if (item) {
+            item.click();
+            closePlayerMenu();
+          } else if (performance.now() < deadline) {
+            requestAnimationFrame(runAction);
+          } else {
+            closePlayerMenu();
+            notify(label + " is unavailable for this track");
+          }
+        }
+        runAction();
+      });
+      menu.appendChild(button);
+    }
+    document.body.appendChild(menu);
+    playerMenu = menu;
+    const anchor = trigger.getBoundingClientRect(), box = menu.getBoundingClientRect();
+    const x = Math.max(8, Math.min(anchor.left, innerWidth - box.width - 8));
+    const y = anchor.top >= box.height + 12 ? anchor.top - box.height - 6 :
+      Math.min(anchor.bottom + 6, innerHeight - box.height - 8);
+    menu.style.left = x + "px";
+    menu.style.top = Math.max(8, y) + "px";
+    menu.querySelector("button")?.focus();
+  }
+
   document.addEventListener("click", event => {
     if (!settings.active || !event.isTrusted || !(event.target instanceof Element)) return;
     const target = event.target;
-    if (target.closest("ytmusic-player-bar ytmusic-menu-renderer, ytmusic-player-bar #menu, ytmusic-player-bar [aria-label*='more' i]")) {
-      armPlayerMenu();
+    const bar = target.closest("ytmusic-player-bar");
+    const menuHost = target.closest("ytmusic-menu-renderer, #menu, [aria-label*='more' i]");
+    if (bar && menuHost && bar.contains(menuHost)) {
+      const trigger = target.closest("button, tp-yt-paper-icon-button, yt-icon-button, [role='button']") ||
+        menuHost.querySelector("button, tp-yt-paper-icon-button, yt-icon-button, [role='button']") || menuHost;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showPlayerMenu(trigger);
       return;
     }
-    if (!menuArmed) return;
-    const item = target.closest(itemSelector) || target.closest("tp-yt-paper-item, [role='menuitem']");
-    if (item && item.closest(popupSelector)) {
-      const isDownload = /^download\b/.test(menuLabel(item));
-      const app = settings.externalDownload && isDownload ? downloadAppUrl() : "";
-      releasePlayerMenu();
-      if (app) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        const url = musicUrl();
-        if (!url) { notify("Music URL unavailable"); return; }
-        const dropdown = item.closest("tp-yt-iron-dropdown, iron-dropdown");
-        if (typeof dropdown?.close === "function") dropdown.close();
-        window.open(app, "_blank", "noopener,noreferrer");
-        void copyMusicUrl();
-      }
-    } else if (!target.closest(popupSelector)) releasePlayerMenu();
+    if (playerMenu && !playerMenu.contains(target)) closePlayerMenu();
   }, true);
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && menuArmed) releasePlayerMenu();
+    if (!playerMenu) return;
+    if (event.key === "Escape") { closePlayerMenu(); return; }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const buttons = [...playerMenu.querySelectorAll("button")];
+      const index = buttons.indexOf(document.activeElement);
+      buttons[(index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length].focus();
+      event.preventDefault();
+    }
   }, true);
+  window.addEventListener("resize", () => { if (playerMenu) closePlayerMenu(); });
 
   let toastTimer = 0;
   function notify(message) {
@@ -692,6 +785,7 @@
   function setNativeMiniLock(locked) {
     nativeMiniLocked = locked;
     document.documentElement.classList.toggle("ja-native-mini-locked", locked);
+    updateVideoMask();
   }
 
   // Respect an explicit expand or collapse, including the site's own toggle.
@@ -700,8 +794,22 @@
     const target = event.target;
     if (target.closest("ytmusic-player-bar .toggle-player-page-button, ytmusic-player-bar #toggle-player-page-button, ytmusic-player-bar [aria-label*='player page' i]")) {
       const expanded = nativePlayerExpanded();
+      const from = expanded ? artBounds(picture) : null;
+      const src = picture?.currentSrc || picture?.src;
       if (miniWindow) closeMiniPlayer(false);
       setNativeMiniLock(expanded === true);
+      if (from) requestAnimationFrame(() => {
+        const thumb = [...document.querySelectorAll("ytmusic-player-bar img")]
+          .find(img => img.naturalWidth >= 32 && img.getBoundingClientRect().width >= 24);
+        if (thumb) moveArtwork(from, artBounds(thumb), src, thumb);
+      });
+      return;
+    }
+    if ((miniWindow || nativeMiniLocked) && target.closest("ytmusic-player-bar") &&
+        !target.closest("button, a, input, [role='button'], tp-yt-paper-icon-button, yt-icon-button, .ja-native-volume, [role='slider']")) {
+      if (miniWindow) closeMiniPlayer(false);
+      setNativeMiniLock(false);
+      setTimeout(() => { if (nativePlayerExpanded() === false) setNativePlayerExpanded(true); }, 0);
       return;
     }
     if (target.closest("a[href*='watch?v='], ytmusic-responsive-list-item-renderer, ytmusic-two-row-item-renderer, ytmusic-play-button-renderer") &&
@@ -780,7 +888,7 @@
 
   function applySettings() {
     if (!settings.active) {
-      releasePlayerMenu();
+      closePlayerMenu();
       setNativeMiniLock(false);
       closeArtworkMenu();
       if (miniWindow) closeMiniPlayer();
@@ -791,17 +899,18 @@
     classes.toggle("ja-hide-other", settings.active && settings.otherImages);
     classes.toggle("ja-hide-panel", settings.active && settings.hidePanel);
     enabled = settings.active && (settings.onlyArtwork || settings.blackout);
+    updateVideoMask();
     restoreDockedPlayer();
     update();
   }
 
   function update() {
-    if (menuArmed) filterPlayerMenu();
     checkDockedState();
     ensureVolumeControl();
     restoreDockedPlayer();
     syncMiniPlayer();
     ensurePlayerButton();
+    if (settings.active && (miniWindow || nativeMiniLocked)) preferSongPlayback();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
     ensureOverlay();

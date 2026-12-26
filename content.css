@@ -399,3 +399,65 @@ html.ja-native-mini-locked ytmusic-player-page {
   box-shadow: 0 3px 12px #0007;
   pointer-events: none;
 }
+
+/* Keep the site menu hidden while its actions are presented by the anchored menu. */
+html.ja-proxy-menu ytmusic-menu-popup-renderer,
+html.ja-proxy-menu ytmusic-menu-popup-renderer *,
+html.ja-proxy-menu tp-yt-iron-dropdown:has(ytmusic-menu-popup-renderer),
+html.ja-proxy-menu iron-dropdown:has(ytmusic-menu-popup-renderer) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.ja-proxy-menu tp-yt-iron-overlay-backdrop {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.ja-player-menu {
+  position: fixed;
+  z-index: 2147483646;
+  display: grid;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid #424347;
+  border-radius: 9px;
+  background: #242527;
+  box-shadow: 0 5px 18px #0008;
+}
+.ja-player-menu button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #f3f3f3;
+  font: 500 14px Arial, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.ja-player-menu button:hover, .ja-player-menu button:focus-visible { background: #3b3c40; }
+.ja-player-menu svg { width: 20px; height: 20px; flex: none; }
+html.ja-mask-video ytmusic-player video,
+html.ja-mask-video ytmusic-player .html5-video-container {
+  opacity: 0 !important;
+}
+.ja-cover { border-radius: 0 !important; }
+.ja-art-flight {
+  position: fixed !important;
+  z-index: 2147483645 !important;
+  transform-origin: top left !important;
+  object-fit: fill !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 5px;
+  pointer-events: none !important;
+}
+.ja-docked-player { animation: ja-dock-appear .22s ease-out; }
+@keyframes ja-dock-appear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ja-docked-player { animation: none; }
+}
+
+html.ja-native-mini-locked .ja-cover { visibility: hidden !important; }
