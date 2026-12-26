@@ -1,7 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { master: true, video: true, onlyArtwork: true, avatars: false,
-    otherImages: false };
+  const defaults = { onlyArtwork: true, avatars: false, otherImages: false };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -132,7 +131,7 @@
   function position() {
     if (!enabled || !overlay) return;
     const rect = playerRect();
-    if (!rect || !loaded) {
+    if (!rect) {
       overlay.style.display = "none";
       return;
     }
@@ -164,19 +163,17 @@
   }
   function applySettings() {
     const classes = document.documentElement.classList;
-    classes.toggle("ja-hide-avatars", settings.master && settings.avatars);
-    classes.toggle("ja-hide-other", settings.master && settings.otherImages);
-    enabled = settings.master && (settings.video || settings.onlyArtwork);
+    classes.toggle("ja-hide-avatars", settings.avatars);
+    classes.toggle("ja-hide-other", settings.otherImages);
+    enabled = settings.onlyArtwork;
     update();
   }
 
   function update() {
     if (!enabled || !document.body) { if (overlay) remove(); return; }
-    if (settings.video) preferSongPlayback();
+    preferSongPlayback();
     ensureOverlay();
-    overlay.classList.toggle("ja-logo-cover", !settings.onlyArtwork);
-    const urls = settings.onlyArtwork ? sources() :
-      [chrome.runtime.getURL("music-mode-logo.svg")];
+    const urls = sources();
     const newKey = JSON.stringify(urls);
     if (newKey !== key) {
       key = newKey;
@@ -189,8 +186,8 @@
     if (frame) return;
     frame = requestAnimationFrame(() => { frame = 0; position(); });
   }
-  chrome.storage.local.get(["settings", "artworkEnabled"], result => {
-    settings = { ...defaults, master: result.artworkEnabled ?? true, ...result.settings };
+  chrome.storage.local.get(["settings"], result => {
+    settings = { ...defaults, ...result.settings };
     applySettings();
   });
   chrome.storage.onChanged.addListener((changes, area) => {

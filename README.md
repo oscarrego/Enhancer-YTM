@@ -1,14 +1,12 @@
 # Just Audio for YT Music
 
-A Chromium extension for music.youtube.com. Open the toolbar popup for the classic settings panel.
+A Chromium extension for music.youtube.com with a dark settings popup.
 
-- **YouTube Music** enables or disables all settings.
-- **Only thumbnails** shows the current track’s high-resolution artwork over the player. When off, the original Music Mode logo is shown while Video is enabled.
-- **Video** covers the player and selects Song when YouTube Music offers the Song/Video selector.
+- **Only thumbnail** covers the player with the current track's artwork and requests Song mode when available.
 - **Avatars** hides supported user and channel profile images.
 - **Other images** hides supported page banners and header artwork.
 
-Only thumbnails and Video can be enabled independently. With both off, the normal player is visible. The site controls its media streams. If Song mode is unavailable, video may still download and decode behind the cover.
+Artwork swaps as soon as an image is ready. The previous cover stays visible while the next loads. Network speed and available artwork determine the initial load time. YouTube Music controls its media streams, so video may still download when Song mode is unavailable.
 
 ## Install
 

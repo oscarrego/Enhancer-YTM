@@ -1,15 +1,13 @@
-const defaults = { master: true, video: true, onlyArtwork: true, avatars: false,
-  otherImages: false };
+const defaults = { onlyArtwork: true, avatars: false, otherImages: false };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
   for (const input of switches) {
     input.checked = settings[input.dataset.setting];
-    input.disabled = input.dataset.setting !== "master" && !settings.master;
   }
 }
-chrome.storage.local.get(["settings", "artworkEnabled"], result => {
-  settings = { ...defaults, master: result.artworkEnabled ?? true, ...result.settings };
+chrome.storage.local.get(["settings"], result => {
+  settings = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, result.settings?.[key] ?? value]));
   render();
 });
 for (const input of switches) input.addEventListener("change", () => {
