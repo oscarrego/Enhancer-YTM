@@ -1,15 +1,19 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; }
-body { margin: 0; width: 270px; background: #17191d; color: #f4f4f5; }
-main { padding: 20px; }
-.eyebrow { color: #a9aeb9; font-size: 10px; font-weight: 700; letter-spacing: .15em; }
-h1 { font-size: 25px; margin: 5px 0 18px; }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; position: relative; }
+:root { font-family: Arial, Helvetica, sans-serif; color: #202124; background: #f1f3f4; }
+body { margin: 0; width: 350px; }
+header { background: #fff; padding: 14px 16px; font-size: 17px; font-weight: 700; border-bottom: 1px solid #dadce0; }
+header span { color: #5f6368; font-size: 12px; font-weight: 400; margin-left: 5px; }
+main { padding: 12px; }
+.card { background: #fff; border: 1px solid #dadce0; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px #0002; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 9px 14px 9px 27px; border-top: 1px solid #e0e0e0; cursor: pointer; }
+.row.master { padding-left: 14px; border-top: 0; }
 strong, small { display: block; }
-small { color: #a9aeb9; font-size: 12px; margin-top: 3px; }
-input { position: absolute; opacity: 0; right: 0; width: 42px; height: 24px; cursor: pointer; }
-.switch { width: 42px; height: 24px; border-radius: 20px; background: #51555f; flex: none; pointer-events: none; }
-.switch::after { content: ""; display: block; width: 18px; height: 18px; margin: 3px; border-radius: 50%; background: white; transition: transform .15s; }
-input:checked + .switch { background: #c9364b; }
-input:checked + .switch::after { transform: translateX(18px); }
-input:focus-visible + .switch { outline: 2px solid white; outline-offset: 3px; }
-p { color: #a9aeb9; font-size: 12px; line-height: 1.5; margin: 16px 0 0; }
+strong { font-size: 14px; font-weight: 500; }
+.master strong { font-weight: 700; }
+small { color: #666; font-size: 11px; line-height: 1.35; margin-top: 3px; }
+input { appearance: none; flex: none; width: 34px; height: 14px; margin: 0 3px; border-radius: 12px; background: #aeb3b9; position: relative; cursor: pointer; }
+input::after { content: ""; position: absolute; width: 20px; height: 20px; left: -2px; top: -3px; background: #f8f9fa; border-radius: 50%; box-shadow: 0 1px 3px #0005; transition: left .12s; }
+input:checked { background: #8ab4f8; }
+input:checked::after { left: 16px; background: #1a73e8; }
+input:focus-visible { outline: 2px solid #1a73e8; outline-offset: 4px; }
+input:disabled { opacity: .45; cursor: default; }
+.row:has(input:disabled) { cursor: default; }

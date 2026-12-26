@@ -1,14 +1,16 @@
 # Just Audio for YT Music
 
-A standalone Chromium extension for music.youtube.com. Artwork mode hides the visible video and displays the current track's player-bar artwork. The toolbar popup switches it on or off and remembers the setting.
+A Chromium extension for music.youtube.com. Open the toolbar popup for the classic settings panel.
 
-With artwork mode enabled, the extension selects the Song option when YouTube Music exposes its Song/Video selector and Video is preferred. The site controls which streams it downloads. If Song mode is unavailable, artwork still covers the player and video may continue downloading and decoding. Turning artwork mode off restores the picture.
+- **YouTube Music** enables or disables all settings.
+- **Video** covers the player and selects Song when YouTube Music offers the Song/Video selector.
+- **Thumbnails** hides track and album images in lists.
+- **Avatars** hides user and channel profile images.
+- **Other images** hides supported page banners and header artwork.
+- **Show thumbnail only** displays the current track artwork over the player when Video is enabled. When off, the cover is black.
+
+Artwork requests larger versions first and swaps images as they become available. The site controls which media streams it downloads. When Song mode is unavailable, video may continue playing behind the cover.
 
 ## Install
 
-1. Open chrome://extensions (or brave://extensions or edge://extensions).
-2. Enable Developer mode.
-3. Choose Load unpacked and select this folder.
-4. Open or refresh YouTube Music. Pin the extension and open its toolbar button to toggle artwork mode.
-
-Only YouTube Music pages are affected. Artwork availability depends on the current track and YouTube Music's page layout.
+Open chrome://extensions, brave://extensions or edge://extensions, enable Developer mode and choose Load unpacked. Select this folder. After updating, reload the extension and refresh YouTube Music.

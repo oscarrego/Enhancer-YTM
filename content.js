@@ -1,5 +1,8 @@
 (() => {
   "use strict";
+  const defaults = { master: true, video: true, thumbnails: false, avatars: false,
+    otherImages: false, showArtwork: true };
+  let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
   let picture = null;
@@ -129,7 +132,7 @@
   function position() {
     if (!enabled || !overlay) return;
     const rect = playerRect();
-    if (!rect || !loaded) {
+    if (!rect || (settings.showArtwork && !loaded)) {
       overlay.style.display = "none";
       return;
     }
@@ -159,10 +162,25 @@
       song.click();
     }
   }
+  function applySettings() {
+    const classes = document.documentElement.classList;
+    classes.toggle("ja-hide-thumbnails", settings.master && settings.thumbnails);
+    classes.toggle("ja-hide-avatars", settings.master && settings.avatars);
+    classes.toggle("ja-hide-other", settings.master && settings.otherImages);
+    enabled = settings.master && settings.video;
+    update();
+  }
+
   function update() {
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
     ensureOverlay();
+    overlay.classList.toggle("ja-black-cover", !settings.showArtwork);
+    if (!settings.showArtwork) {
+      if (key) { generation++; key = ""; }
+      position();
+      return;
+    }
     const urls = sources();
     const newKey = JSON.stringify(urls);
     if (newKey !== key) {
@@ -176,14 +194,14 @@
     if (frame) return;
     frame = requestAnimationFrame(() => { frame = 0; position(); });
   }
-  chrome.storage.local.get({ artworkEnabled: true }, result => {
-    enabled = result.artworkEnabled;
-    update();
+  chrome.storage.local.get(["settings", "artworkEnabled"], result => {
+    settings = { ...defaults, master: result.artworkEnabled ?? true, ...result.settings };
+    applySettings();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.artworkEnabled) {
-      enabled = changes.artworkEnabled.newValue ?? true;
-      update();
+    if (area === "local" && changes.settings) {
+      settings = { ...defaults, ...changes.settings.newValue };
+      applySettings();
     }
   });
   document.addEventListener("yt-navigate-finish", update);

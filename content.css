@@ -19,3 +19,26 @@
   object-position: center !important;
   pointer-events: none !important;
 }
+
+/* List artwork, account images and page banners can be hidden independently.
+   The cover overlay is outside these YouTube Music renderers. */
+html.ja-hide-thumbnails ytmusic-thumbnail-renderer img,
+html.ja-hide-thumbnails ytmusic-responsive-list-item-renderer .thumbnail img,
+html.ja-hide-thumbnails ytmusic-two-row-item-renderer .thumbnail img {
+  visibility: hidden !important;
+}
+html.ja-hide-avatars ytmusic-profile-icon img,
+html.ja-hide-avatars ytmusic-app #avatar img,
+html.ja-hide-avatars ytmusic-app img#avatar,
+html.ja-hide-avatars ytmusic-app .avatar img,
+html.ja-hide-avatars ytmusic-app .channel-avatar img {
+  visibility: hidden !important;
+}
+html.ja-hide-other ytmusic-visual-header-renderer img,
+html.ja-hide-other ytmusic-immersive-header-renderer img,
+html.ja-hide-other ytmusic-detail-header-renderer .background img,
+html.ja-hide-other ytmusic-detail-header-renderer .background,
+html.ja-hide-other ytmusic-responsive-header-renderer .background {
+  visibility: hidden !important;
+}
+.ja-cover.ja-black-cover > img { visibility: hidden !important; }

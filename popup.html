@@ -3,19 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Just Audio</title>
+<title>Just Audio settings</title>
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+<header>Just Audio <span>Settings</span></header>
 <main>
-  <div class="eyebrow">YOUTUBE MUSIC</div>
-  <h1>Just Audio</h1>
-  <label class="setting">
-    <span><strong>Artwork mode</strong><small id="status">Loading…</small></span>
-    <input id="enabled" type="checkbox" role="switch" aria-label="Artwork mode">
-    <span class="switch" aria-hidden="true"></span>
-  </label>
-  <p>Show the current track’s artwork in the player.</p>
+  <section class="card" aria-label="YouTube Music settings">
+    <label class="row master">
+      <span><strong>YouTube Music</strong></span>
+      <input type="checkbox" role="switch" data-setting="master">
+    </label>
+    <label class="row">
+      <span><strong>Video</strong><small>Cover the video and prefer Song mode</small></span>
+      <input type="checkbox" role="switch" data-setting="video">
+    </label>
+    <label class="row">
+      <span><strong>Thumbnails</strong><small>Hide track and album thumbnails in lists</small></span>
+      <input type="checkbox" role="switch" data-setting="thumbnails">
+    </label>
+    <label class="row">
+      <span><strong>Avatars</strong><small>Hide user and channel avatars</small></span>
+      <input type="checkbox" role="switch" data-setting="avatars">
+    </label>
+    <label class="row">
+      <span><strong>Other images</strong><small>Hide page banners and header artwork</small></span>
+      <input type="checkbox" role="switch" data-setting="otherImages">
+    </label>
+    <label class="row">
+      <span><strong>Show thumbnail only</strong><small>Display track artwork over the video</small></span>
+      <input type="checkbox" role="switch" data-setting="showArtwork">
+    </label>
+  </section>
 </main>
 <script src="popup.js"></script>
 </body>
