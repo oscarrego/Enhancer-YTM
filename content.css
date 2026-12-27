@@ -281,48 +281,7 @@ html.ja-active ytmusic-player-bar:has(.ja-native-volume) #volume-slider {
   display: inline-flex !important;
   align-items: center;
   flex: 0 0 auto;
-  padding: 0 8px 0 3px;
-  height: 40px;
 }
-.ja-native-volume input {
-  --volume: 50%;
-  appearance: none;
-  -webkit-appearance: none;
-  width: clamp(68px, 7vw, 112px);
-  height: 32px;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-.ja-native-volume input::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 8px;
-  background: linear-gradient(to right, #ff1744 0 var(--volume), #626268 var(--volume) 100%);
-}
-.ja-native-volume input::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border: 0;
-  border-radius: 50%;
-  background: #ff1744;
-  box-shadow: 0 0 0 0 #ff174433;
-  transition: box-shadow .18s ease, transform .18s ease;
-}
-.ja-native-volume input:hover::-webkit-slider-thumb,
-.ja-native-volume input:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 8px #ff174433;
-  transform: scale(1.08);
-}
-.ja-native-volume input:active::-webkit-slider-thumb {
-  box-shadow: 0 0 0 12px #ff174444;
-  transform: scale(1.15);
-}
-.ja-native-volume input:focus-visible { outline: 2px solid #ff6680; outline-offset: 2px; border-radius: 8px; }
 .ja-volume-notice {
   font: 700 22px Arial, sans-serif !important;
   padding: 6px 13px !important;
@@ -419,43 +378,13 @@ html.ja-hide-likes ytmusic-player-bar [aria-label="Remove dislike"] {
 }
 .ja-playlist-shortcut svg { width: 24px; height: 24px; }
 .ja-playlist-shortcut:hover, .ja-playlist-shortcut:focus-visible { background: #ffffff18; }
-html.ja-active ytmusic-player-bar .content-info-wrapper,
-html.ja-active ytmusic-player-bar .middle-controls {
-  min-width: 0 !important;
-}
-html.ja-active ytmusic-player-bar .content-info-wrapper {
-  max-width: clamp(150px, 25vw, 360px) !important;
-}
-html.ja-active ytmusic-player-bar .content-info-wrapper .title,
-html.ja-active ytmusic-player-bar .content-info-wrapper .subtitle,
-html.ja-active ytmusic-player-bar .content-info-wrapper .byline,
-html.ja-active ytmusic-player-bar .middle-controls .title,
-html.ja-active ytmusic-player-bar .middle-controls .subtitle {
-  max-width: clamp(150px, 25vw, 360px) !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-  line-height: 1.3 !important;
-}
-
-/* Three lines beside the cover, using the metadata available in the player. */
-html.ja-active .ja-track-source { display: none !important; }
-.ja-track-info {
-  display: grid;
-  min-width: 0;
-  max-width: clamp(150px, 24vw, 360px);
-  line-height: 1.3;
-  text-align: left;
-}
-.ja-track-info span {
+.ja-native-stats {
   display: block;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ja-track-info [hidden] { display: none !important; }
-.ja-track-title { color: #fff; font-weight: 600; }
-.ja-track-artist, .ja-track-stats { color: #b9b9bd; font-size: 13px; }
+
 .ja-menu-empty { padding: 10px; color: #bbb; font: 14px Arial, sans-serif; }
 
 .ja-mini-card {
@@ -503,76 +432,39 @@ html.ja-active .ja-track-source { display: none !important; }
 }
 .ja-mini-corner {
   top: 8px;
-  width: 30px;
-  height: 30px;
-  padding: 6px;
+  width: 32px;
+  height: 32px;
+  padding: 7px;
   border-radius: 50%;
-  background: #202124b8;
+  background: #202124c9;
+  z-index: 2;
 }
-.ja-mini-left { left: 8px; }
 .ja-mini-right { right: 8px; }
-.ja-mini-corner svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.ja-mini-corner svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .ja-mini-play {
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+  inset: 15% 12%;
+  width: 76%;
+  height: 70%;
+  padding: 0;
   background: transparent;
 }
-.ja-mini-play:hover, .ja-mini-play:focus-visible { background: #20212466; }
+.ja-mini-play svg {
+  display: none;
+  width: 42px;
+  height: 42px;
+  fill: #202124bb;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ja-mini-play .ja-play-symbol { fill: #202124bb; }
+.ja-mini-play:hover .ja-pause-symbol,
+.ja-mini-play:focus-visible .ja-pause-symbol { display: block; }
+.ja-mini-play[data-paused="true"] .ja-pause-symbol { display: none; }
+.ja-mini-play[data-paused="true"] .ja-play-symbol { display: block; }
 html.ja-mini-open ytmusic-player-page,
 html.ja-mini-open .ja-cover { visibility: hidden !important; pointer-events: none !important; }
-
-.ja-mini-play:hover::after, .ja-mini-play:focus-visible::after {
-  content: "Ⅱ";
-  font: 600 22px Arial, sans-serif;
-  color: white;
-}
-.ja-mini-play[data-paused="true"]:hover::after,
-.ja-mini-play[data-paused="true"]:focus-visible::after { content: "▶"; }
-
-/* Keep one metadata block centered vertically in the player bar. */
-html.ja-active ytmusic-player-bar .content-info-wrapper .ja-track-source,
-html.ja-active ytmusic-player-bar .middle-controls .ja-track-source,
-html.ja-active ytmusic-player-bar .ja-track-source {
-  display: none !important;
-}
-html.ja-active ytmusic-player-bar .content-info-wrapper:has(.ja-track-info),
-html.ja-active ytmusic-player-bar .middle-controls:has(.ja-track-info) {
-  align-items: center !important;
-}
-html.ja-active ytmusic-player-bar .ja-track-info {
-  position: static !important;
-  display: flex !important;
-  flex-direction: column;
-  justify-content: center;
-  align-self: center;
-  flex: 0 1 auto;
-  gap: 2px;
-  width: max-content;
-  min-width: 0;
-  max-width: clamp(140px, 23vw, 340px);
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 6px !important;
-  box-sizing: border-box;
-  text-align: left;
-  line-height: 1.2 !important;
-}
-html.ja-active ytmusic-player-bar .ja-track-info .ja-track-title {
-  font: 600 14px/1.2 Roboto, Arial, sans-serif !important;
-}
-html.ja-active ytmusic-player-bar .ja-track-info .ja-track-artist,
-html.ja-active ytmusic-player-bar .ja-track-info .ja-track-stats {
-  font: 400 13px/1.2 Roboto, Arial, sans-serif !important;
-}
-html.ja-active ytmusic-player-bar .ja-track-info span {
-  max-width: 100%;
-  margin: 0 !important;
-  padding: 0 !important;
-}
 
 /* Apply the player layout immediately when switching to or from the card. */
 html.ja-player-snap ytmusic-player-page,
@@ -591,4 +483,104 @@ html.ja-player-snap ytmusic-app-layout #player-page-container * {
 
 html:has(ytmusic-popup-container [opened], tp-yt-iron-dropdown[opened], tp-yt-paper-dialog[opened]) .ja-mini-card {
   z-index: 0;
+}
+
+/* The floating card owns the visible mini surface. Keep the site's media
+   alive for audio while suppressing its page, backdrop and mini overlays. */
+html.ja-mini-open ytmusic-player,
+html.ja-mini-open ytmusic-player *,
+html.ja-mini-open ytmusic-app-layout #player-page,
+html.ja-mini-open ytmusic-app-layout #player-page-container,
+html.ja-mini-open ytmusic-miniplayer,
+html.ja-mini-open ytmusic-mini-player,
+html.ja-mini-open .ytp-miniplayer-ui,
+html.ja-mini-open .ytp-miniplayer-scrim,
+html.ja-mini-open .ytp-miniplayer-overlay {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Suppress layout transitions while the native page changes state. */
+html.ja-player-snap ytmusic-app-layout,
+html.ja-player-snap ytmusic-app-layout *,
+html.ja-player-snap ytmusic-player-page,
+html.ja-player-snap ytmusic-player-page * {
+  transition: none !important;
+  animation-duration: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+/* Hide native mini surfaces in both manual and scroll-triggered modes. */
+html.ja-custom-mini-visible ytmusic-player,
+html.ja-custom-mini-visible ytmusic-player *,
+html.ja-custom-mini-visible .html5-video-player,
+html.ja-custom-mini-visible .ytp-miniplayer-ui,
+html.ja-custom-mini-visible .ytp-miniplayer-scrim,
+html.ja-custom-mini-visible ytmusic-miniplayer,
+html.ja-custom-mini-visible ytmusic-mini-player,
+html.ja-mini-open ytmusic-player-page *,
+html.ja-mini-open ytmusic-app-layout #player-page-container * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.ja-player-snap ytmusic-app-layout *,
+html.ja-player-snap ytmusic-player-page * {
+  animation-delay: 0s !important;
+}
+
+/* The range remains keyboard accessible over the graduated volume meter. */
+.ja-native-volume {
+  position: relative;
+  width: clamp(94px, 8vw, 140px);
+  height: 36px;
+  padding: 4px 5px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.ja-native-volume .ja-volume-bars {
+  display: block;
+  width: 100%;
+  height: 26px;
+  pointer-events: none;
+  background: linear-gradient(to right, var(--filled, #f3f3f5) var(--volume, 50%), #55565b var(--volume, 50%));
+  mask-image: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 5px);
+  clip-path: polygon(0 85%, 100% 0, 100% 100%, 0 100%);
+}
+.ja-native-volume:hover, .ja-native-volume:focus-within { --filled: #ff1744; }
+.ja-native-volume input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+/* Mouse clicks have no outline. Keyboard focus remains visible in neutral gray. */
+.ja-native-volume:focus-within { outline: none; }
+.ja-native-volume:has(input:focus-visible) {
+  outline: 1px solid #a0a0a5;
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+.ja-native-volume::after { content: none !important; }
+.ja-native-volume input:focus-visible { outline: none; }
+html.ja-active ytmusic-player-bar #volume-icon,
+html.ja-active ytmusic-player-bar tp-yt-paper-icon-button:has(#volume-icon),
+html.ja-active ytmusic-player-bar button:has(#volume-icon),
+html.ja-active ytmusic-player-bar #volume-container:has(#volume-icon):not(:has(.ja-native-volume)) {
+  display: none !important;
+}
+.ja-artwork-anchor { position: relative !important; }
+.ja-cover.ja-anchored {
+  position: absolute !important;
+  transform: none !important;
+}
+html.ja-proxy-menu ytmusic-popup-container {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html.ja-active ytmusic-player-bar .ja-native-volume-button,
+html.ja-active ytmusic-player-bar .ja-native-volume-group:not(:has(.ja-native-volume)) {
+  display: none !important;
 }

@@ -1,4 +1,4 @@
-const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadTarget: "website", downloadSite: "", downloadAppTemplate: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
+const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
@@ -12,14 +12,6 @@ function render() {
     select.value = String(settings[key]);
     select.disabled = !settings.active;
   }
-  const target = document.getElementById("download-target");
-  target.value = settings.downloadTarget;
-  target.disabled = !settings.active;
-  document.getElementById("website-settings").hidden = settings.downloadTarget !== "website";
-  document.getElementById("app-settings").hidden = settings.downloadTarget !== "app";
-  const appTemplate = document.getElementById("app-template");
-  appTemplate.value = settings.downloadAppTemplate;
-  appTemplate.disabled = !settings.active;
   for (const input of switches) {
     input.checked = settings[input.dataset.setting];
     input.disabled = !settings.active;
@@ -29,7 +21,7 @@ function normalizeSettings(raw) {
   const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
   if (![320, 400, 480, 560, 640].includes(result.miniSize)) result.miniSize = result.miniSize > 640 ? 640 : 400;
   if (!["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
-  if (!["website", "app"].includes(result.downloadTarget)) result.downloadTarget = "app";
+  result.downloadSite = typeof result.downloadSite === "string" ? result.downloadSite : "";
   return result;
 }
 function save() {
@@ -60,29 +52,6 @@ for (const [id, key] of [["mini-size", "miniSize"], ["mini-position", "miniPosit
     save();
   });
 }
-document.getElementById("download-target").addEventListener("change", event => {
-  settings.downloadTarget = event.target.value === "app" ? "app" : "website";
-  document.getElementById("download-status").textContent = "";
-  save();
-});
-function validAppTemplate(value) {
-  const match = /^([a-z][a-z0-9+.-]*):\/\//i.exec(value);
-  return !!match && !["http", "https", "file", "javascript", "data", "about", "chrome", "blob"].includes(match[1].toLowerCase()) &&
-    value.includes("{url}") && !/[\s\x00-\x1f]/.test(value);
-}
-const appTemplate = document.getElementById("app-template");
-appTemplate.addEventListener("change", () => {
-  const value = appTemplate.value.trim();
-  const status = document.getElementById("download-status");
-  if (value && !validAppTemplate(value)) {
-    status.textContent = "Enter a registered app link containing {url}.";
-    appTemplate.value = settings.downloadAppTemplate;
-    return;
-  }
-  settings.downloadAppTemplate = value;
-  status.textContent = value ? "Application link saved." : "Application link cleared.";
-  save();
-});
 const downloadSite = document.getElementById("download-site");
 downloadSite.addEventListener("change", () => {
   const value = downloadSite.value.trim();
@@ -93,7 +62,7 @@ downloadSite.addEventListener("change", () => {
     return;
   }
   settings.downloadSite = valid;
-  document.getElementById("download-status").textContent = valid ? "App URL saved." : "No app URL configured.";
+  document.getElementById("download-status").textContent = valid ? "Website URL saved." : "No website URL configured.";
   save();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -161,11 +130,8 @@ fileInput.addEventListener("change", async () => {
     for (const [key, value] of Object.entries(defaults)) {
       const candidate = data.settings[key];
       if (typeof value === "boolean" && typeof candidate === "boolean") restored[key] = candidate;
-      if (key === "downloadTarget" && ["app", "website"].includes(candidate)) restored[key] = candidate;
       if (key === "downloadSite" && typeof candidate === "string") restored[key] = validDownloadSite(candidate);
-      if (key === "downloadAppTemplate" && typeof candidate === "string" && validAppTemplate(candidate)) restored[key] = candidate;
     }
-    if (!["app", "website"].includes(data.settings.downloadTarget) && restored.downloadSite) restored.downloadTarget = "website";
     if ([320, 400, 480, 560, 640].includes(data.settings.miniSize)) restored.miniSize = data.settings.miniSize;
     if (["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(data.settings.miniPosition)) restored.miniPosition = data.settings.miniPosition;
     settings = restored;

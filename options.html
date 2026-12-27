@@ -104,20 +104,9 @@
       <section id="downloads" class="panel">
         <h2>Override Download</h2>
         <label class="setting"><input type="checkbox" data-setting="externalDownload"><span><strong>Override YouTube Music Download</strong><small>When off, Download uses YouTube Music. When on, send the music URL to your selected destination.</small></span></label>
-        <label class="download-url-label" for="download-target">Download destination</label>
-        <select id="download-target">
-          <option value="website">Website URL</option>
-          <option value="app">Installed app link</option>
-        </select>
-        <div id="website-settings" hidden>
-          <label class="download-url-label" for="download-site">Website URL</label>
-          <input id="download-site" type="url" placeholder="https://example.com" autocomplete="off">
-        </div>
-        <div id="app-settings" hidden>
-          <label class="download-url-label" for="app-template">Application link</label>
-          <input id="app-template" type="text" placeholder="parabolic://{url}" autocomplete="off">
-          <small>Enter the installed app's registered link format. Use {url} for the music share link.</small>
-        </div>
+        <label class="download-url-label" for="download-site">Website URL</label>
+        <input id="download-site" type="url" placeholder="https://example.com" autocomplete="off">
+        <small>Download opens this site in a new tab and copies the YouTube share link for pasting.</small>
         <small id="download-status" aria-live="polite"></small>
       </section>
       <section id="backup" class="panel">

@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadTarget: "website", downloadSite: "", downloadAppTemplate: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -9,14 +9,16 @@
   let generation = 0;
   let loaded = false;
   let frame = 0;
-  let playerElement = null;
-  let lastGeometry = "";
+  let artworkAnchor = null;
   let lastSongAttempt = 0;
   let rightHeld = false;
   let rightScrolled = false;
   let artworkMenu = null;
   let siteVolume = null;
   let volumeControl = null;
+  let wheelVolumeRemainder = 0;
+  let lastMeterWheel = 0;
+  let lastMeterDirection = 0;
   let wheelRemainder = 0;
   let lastWheelTime = 0;
   let volumeNotice = null;
@@ -25,14 +27,12 @@
   let cachedTrack = "";
   let miniCard = null;
   let miniAutomatic = false;
-  let trackInfo = null;
+  let nativeStats = null;
   document.addEventListener("eytm-volume-state", event => {
     if (!Number.isFinite(event.detail)) return;
     siteVolume = Math.max(0, Math.min(100, event.detail));
     if (volumeControl) {
-      volumeControl.value = String(siteVolume);
-      volumeControl.style.setProperty("--volume", siteVolume + "%");
-      volumeControl.setAttribute("aria-valuetext", siteVolume + "%");
+      renderVolume(siteVolume);
     }
   });
 
@@ -88,48 +88,44 @@
     return urls;
   }
 
-  function visibleRect(el) {
-    if (!el?.isConnected || !el.getClientRects().length) return null;
-    if (el.checkVisibility && !el.checkVisibility({ checkVisibilityCSS: true })) return null;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 1 && rect.height > 1 && rect.bottom > 0 &&
-      rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth ? rect : null;
+  let artworkResize = null;
+  let artworkTarget = null;
+  function artworkContainer() {
+    const page = document.querySelector("ytmusic-player-page");
+    if (!page || !nativePageOpen() || document.documentElement.classList.contains("ja-mini-open")) return null;
+    const panel = page.querySelector("#main-panel");
+    const player = panel?.querySelector("#player, #song-image") || page.querySelector("#player, #song-image");
+    if (!panel || !player || player.offsetWidth < 100 || player.offsetHeight < 80) return null;
+    return { panel, player };
   }
 
-  function playerRect() {
-    const cached = visibleRect(playerElement);
-    if (cached) return cached;
-    playerElement = null;
-    const selectors = [
-      "ytmusic-player-page ytmusic-player",
-      "ytmusic-player-page #player",
-      "ytmusic-player",
-      "ytmusic-player-page #movie_player",
-      "ytmusic-player-page #song-image"
-    ];
-    for (const selector of selectors) {
-      for (const el of document.querySelectorAll(selector)) {
-        const rect = visibleRect(el);
-        if (rect && rect.width >= 100 && rect.height >= 80) {
-          playerElement = el;
-          return rect;
-        }
-      }
+  function detachArtworkAnchor() {
+    artworkResize?.disconnect();
+    artworkAnchor?.classList.remove("ja-artwork-anchor");
+    artworkAnchor = artworkTarget = null;
+  }
+
+  // Layout offsets ignore the temporary transforms used to move the native video.
+  function layoutOffset(element, parent) {
+    let x = 0, y = 0, node = element;
+    while (node && node !== parent) {
+      x += node.offsetLeft;
+      y += node.offsetTop;
+      node = node.offsetParent;
     }
-    return null;
+    return node === parent ? { x, y } : null;
   }
 
   function remove() {
     generation++;
     if (overlay) overlay.remove();
+    detachArtworkAnchor();
     overlay = picture = volumeNotice = null;
     rightHeld = false;
     closeArtworkMenu();
     clearTimeout(noticeTimer);
     key = "";
     loaded = false;
-    playerElement = null;
-    lastGeometry = "";
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
   }
@@ -184,57 +180,29 @@
       probe.src = url;
     });
   }
-  // The overlay lives outside the site player. Limit it to the usable content
-  // area so it cannot cover navigation, the guide, or the playback controls.
-  function safePlayerRect(rect) {
-    let left = 0, top = 0, right = innerWidth, bottom = innerHeight;
-    for (const nav of document.querySelectorAll("ytmusic-nav-bar")) {
-      const r = visibleRect(nav);
-      if (r && r.top < innerHeight * .2) top = Math.max(top, r.bottom);
-    }
-    for (const bar of document.querySelectorAll("ytmusic-player-bar")) {
-      const r = visibleRect(bar);
-      if (r && r.top > innerHeight * .5) bottom = Math.min(bottom, r.top);
-    }
-    for (const guide of document.querySelectorAll(
-      "#mini-guide, ytmusic-guide-renderer, tp-yt-app-drawer#guide"
-    )) {
-      const r = visibleRect(guide);
-      if (r && r.left < innerWidth * .15 && r.width < innerWidth * .4)
-        left = Math.max(left, r.right);
-    }
-    if (!settings.hidePanel) {
-      const main = visibleRect(document.querySelector("ytmusic-player-page #main-panel"));
-      if (main && main.width >= 100) right = Math.min(right, main.right);
-    }
-    const x = Math.max(rect.left, left);
-    const y = Math.max(rect.top, top);
-    const r = Math.min(rect.right, right);
-    const b = Math.min(rect.bottom, bottom);
-    return r > x && b > y ? { left: x, top: y, width: r - x, height: b - y } : null;
-  }
-
   function position() {
     if (!enabled || !overlay) return;
-    const raw = playerRect();
-    const rect = raw && safePlayerRect({
-      left: raw.left - 3, top: raw.top - 3, right: raw.right + 3, bottom: raw.bottom + 3
-    });
-    if (!rect) {
-      overlay.style.display = "none";
-      return;
+    const layout = artworkContainer();
+    if (!layout) { overlay.style.display = "none"; return; }
+    const { panel, player } = layout;
+    if (panel !== artworkAnchor || player !== artworkTarget) {
+      detachArtworkAnchor();
+      artworkAnchor = panel;
+      artworkTarget = player;
+      if (getComputedStyle(panel).position === "static") panel.classList.add("ja-artwork-anchor");
+      overlay.classList.add("ja-anchored");
+      panel.appendChild(overlay);
+      if (typeof ResizeObserver !== "undefined") {
+        artworkResize = new ResizeObserver(schedulePosition);
+        artworkResize.observe(panel);
+        artworkResize.observe(player);
+      }
     }
-    const geometry = [rect.left, rect.top, rect.width, rect.height]
-      .map(n => Math.round(n * 10) / 10);
-    const signature = geometry.join(",");
-    if (signature === lastGeometry && overlay.style.display === "block") return;
-    lastGeometry = signature;
+    const offset = layoutOffset(player, panel);
+    if (!offset) { overlay.style.display = "none"; return; }
     Object.assign(overlay.style, {
-      display: "block",
-      left: geometry[0] + "px",
-      top: geometry[1] + "px",
-      width: geometry[2] + "px",
-      height: geometry[3] + "px"
+      display: "block", left: (offset.x - 3) + "px", top: (offset.y - 3) + "px",
+      width: (player.offsetWidth + 6) + "px", height: (player.offsetHeight + 6) + "px"
     });
   }
 
@@ -286,6 +254,23 @@
     button.title = settings.active ? "Enhancer is on" : "Enhancer is off";
   }
 
+  function renderVolume(value) {
+    if (!volumeControl) return;
+    const volume = Math.max(0, Math.min(100, Math.round(value)));
+    volumeControl.value = String(volume);
+    volumeControl.setAttribute("aria-valuetext", volume + "%");
+    const wrapper = volumeControl.closest(".ja-native-volume");
+    if (!wrapper) return;
+    wrapper.dataset.volume = volume + "%";
+    wrapper.style.setProperty("--volume", volume + "%");
+  }
+
+  function setPlayerVolume(value) {
+    const volume = Math.max(0, Math.min(100, Math.round(value)));
+    renderVolume(volume);
+    document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: volume }));
+  }
+
   function ensureVolumeControl() {
     if (!settings.active) {
       volumeControl?.closest(".ja-native-volume")?.remove();
@@ -298,28 +283,47 @@
       volumeControl?.closest(".ja-native-volume")?.remove();
       const wrapper = document.createElement("span");
       wrapper.className = "ja-native-volume";
+      const meter = document.createElement("span");
+      meter.className = "ja-volume-bars";
+      meter.setAttribute("aria-hidden", "true");
       const input = document.createElement("input");
       input.type = "range";
       input.min = "0";
       input.max = "100";
       input.step = "1";
-      input.value = String(siteVolume ?? 50);
       input.setAttribute("aria-label", "Enhancer player volume");
-      input.addEventListener("input", () => {
-        const value = Number(input.value);
-        input.style.setProperty("--volume", value + "%");
-        input.setAttribute("aria-valuetext", value + "%");
-        document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: value }));
-      });
-      wrapper.appendChild(input);
+      input.addEventListener("input", () => setPlayerVolume(Number(input.value)));
+      wrapper.append(meter, input);
+      wrapper.addEventListener("wheel", event => {
+        const delta = event.deltaY || event.deltaX;
+        if (!delta) return;
+        event.preventDefault();
+        event.stopPropagation();
+        document.dispatchEvent(new CustomEvent("eytm-volume-get"));
+        const current = siteVolume ?? Number(input.value);
+        const now = Date.now(), direction = Math.sign(delta);
+        if (now - lastMeterWheel > 200 || direction !== lastMeterDirection) wheelVolumeRemainder = 0;
+        lastMeterWheel = now;
+        lastMeterDirection = direction;
+        const units = event.deltaMode === 1 ? Math.abs(delta) :
+          event.deltaMode === 2 ? Math.abs(delta) * 3 : Math.abs(delta) / 60;
+        wheelVolumeRemainder += units;
+        const steps = Math.min(4, Math.floor(wheelVolumeRemainder));
+        if (!steps) return;
+        wheelVolumeRemainder -= steps;
+        setPlayerVolume(current - Math.sign(delta) * steps * 5);
+      }, { passive: false });
       const icon = bar.querySelector("#volume-icon") ||
         bar.querySelector("[aria-label*='mute' i], button[aria-label*='volume' i], tp-yt-paper-icon-button[aria-label*='volume' i]");
       const button = icon?.closest("tp-yt-paper-icon-button, button, [role='button']") || icon;
       const group = button?.closest("#volume-container, .volume-controls, .volume");
+      button?.classList.add("ja-native-volume-button");
       const anchor = group && bar.contains(group) ? group : button;
+      if (group && bar.contains(group)) group.classList.add("ja-native-volume-group");
       if (anchor && bar.contains(anchor)) anchor.after(wrapper);
       else (bar.querySelector(".right-controls-buttons, .right-controls, #right-controls") || bar).appendChild(wrapper);
       volumeControl = input;
+      renderVolume(siteVolume ?? 50);
     }
     document.dispatchEvent(new CustomEvent("eytm-volume-get"));
   }
@@ -415,37 +419,47 @@
   function snapPlayerLayout() {
     document.documentElement.classList.add("ja-player-snap");
     clearTimeout(snapTimer);
-    snapTimer = setTimeout(() => document.documentElement.classList.remove("ja-player-snap"), 300);
+    snapTimer = setTimeout(() => document.documentElement.classList.remove("ja-player-snap"), 600);
   }
-  function collapseNativePage() {
+  function nativePageOpen() {
     const toggle = playerPageToggle();
     const label = [toggle?.getAttribute("aria-label"), toggle?.title].join(" ").toLowerCase();
-    if (!toggle || !(/close player page|collapse|minimize|minimise/.test(label) ||
-        document.querySelector("ytmusic-app-layout")?.hasAttribute("player-page-open"))) return;
-    if (Date.now() - lastMiniCollapse < 80) return;
-    lastMiniCollapse = Date.now();
-    snapPlayerLayout();
+    return !!document.querySelector("ytmusic-app-layout")?.hasAttribute("player-page-open") ||
+      /close player page|collapse|minimize|minimise/.test(label);
+  }
+  function clickPageToggle() {
+    const toggle = playerPageToggle();
+    if (!toggle) return;
     const button = toggle.matches("button, [role='button']") ? toggle :
       toggle.querySelector("button, [role='button']") || toggle;
     button.click();
   }
+  function collapseNativePage() {
+    if (!nativePageOpen()) return;
+    if (Date.now() - lastMiniCollapse < 80) return;
+    lastMiniCollapse = Date.now();
+    snapPlayerLayout();
+    clickPageToggle();
+  }
 
   function closeMiniPlayer(stop = false, expand = false) {
     snapPlayerLayout();
-    if (stop && !miniAutomatic) collapseNativePage();
+    const wasAutomatic = miniAutomatic;
+    if (stop && !wasAutomatic) collapseNativePage();
+    if (expand && !nativePageOpen()) clickPageToggle();
     miniAutomatic = false;
     miniCard?.remove();
     miniCard = null;
-    document.documentElement.classList.remove("ja-mini-open");
+    document.documentElement.classList.remove("ja-mini-open", "ja-custom-mini-visible");
+    if (expand && enabled) {
+      position();
+      schedulePosition();
+    }
     if (stop) currentMedia()?.pause();
-    if (expand) {
-      const toggle = playerPageToggle();
-      const label = [toggle?.getAttribute("aria-label"), toggle?.title].join(" ").toLowerCase();
-      if (/open player page|expand|maximize|maximise/.test(label)) {
-        const button = toggle.matches("button, [role='button']") ? toggle :
-          toggle.querySelector("button, [role='button']") || toggle;
-        button.click();
-      }
+    if (expand && wasAutomatic) {
+      document.querySelector("ytmusic-player-page #song-image, ytmusic-player-page #player")?.scrollIntoView({
+        block: "nearest", behavior: "instant"
+      });
     }
   }
 
@@ -485,6 +499,7 @@
     play.type = "button";
     play.className = "ja-mini-play";
     play.title = "Play or pause";
+    play.innerHTML = '<svg class="ja-pause-symbol" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><path d="M15 12v16m10-16v16"/></svg><svg class="ja-play-symbol" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><path d="m16 12 13 8-13 8z"/></svg>';
     play.addEventListener("click", togglePlayback);
     center.append(image, brand, play);
     function corner(label, symbol, action, side) {
@@ -498,10 +513,10 @@
       card.appendChild(button);
     }
     card.appendChild(center);
-    corner("Expand player", '<svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>', () => closeMiniPlayer(false, true), "left");
-    corner("Close and stop playback", '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>', () => closeMiniPlayer(true), "right");
+    corner("Close and stop playback", '<svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" stroke-linecap="round"/></svg>', () => closeMiniPlayer(true), "right");
     document.body.appendChild(card);
     miniCard = card;
+    document.documentElement.classList.add("ja-custom-mini-visible");
     if (!automatic) {
       document.documentElement.classList.add("ja-mini-open");
       collapseNativePage();
@@ -515,45 +530,44 @@
   }
 
   function clearTrackInfo() {
-    trackInfo?.remove();
-    trackInfo = null;
+    nativeStats?.remove();
+    nativeStats = null;
     for (const el of document.querySelectorAll(".ja-track-source")) el.classList.remove("ja-track-source");
+    for (const el of document.querySelectorAll(".ja-track-info")) el.remove();
   }
 
-  function ensureTrackInfo() {
+  function ensureTrackStats() {
     const bar = document.querySelector("ytmusic-player-bar");
-    if (!settings.active || !bar) { clearTrackInfo(); return; }
-    const area = bar.querySelector(".content-info-wrapper") || bar.querySelector(".middle-controls");
-    const title = area?.querySelector(".title");
+    const area = bar?.querySelector(".content-info-wrapper") || bar?.querySelector(".middle-controls");
     const subtitle = area?.querySelector(".subtitle, .byline");
-    if (!title || !subtitle) { clearTrackInfo(); return; }
-    if (!trackInfo?.isConnected || !area.contains(trackInfo)) {
-      clearTrackInfo();
-      trackInfo = document.createElement("div");
-      trackInfo.className = "ja-track-info";
-      for (const name of ["title", "artist", "stats"]) {
-        const line = document.createElement("span");
-        line.className = "ja-track-" + name;
-        trackInfo.appendChild(line);
-      }
-      title.before(trackInfo);
+    if (!settings.active || !subtitle) { clearTrackInfo(); return; }
+    const detail = subtitle.textContent || "";
+    const existing = detail.match(/[\d.,]+\s*[KMB]?\s*(?:views|likes)\b/gi) || [];
+    const counts = [];
+    const viewLabel = document.querySelector("ytmusic-player-page #main-panel [aria-label*='views' i]")?.getAttribute("aria-label") || "";
+    const views = viewLabel.match(/[\d.,]+\s*[KMB]?\s*views\b/i);
+    if (views && !existing.some(value => /views/i.test(value))) counts.push(views[0]);
+    const like = document.querySelector("ytmusic-player-page ytmusic-like-button-renderer [aria-label*='likes' i], ytmusic-player-page ytmusic-like-button-renderer[aria-label*='likes' i]");
+    const match = like?.getAttribute("aria-label")?.match(/[\d.,]+\s*[KMB]?\s*likes\b/i);
+    if (match && !existing.some(value => /likes/i.test(value))) counts.push(match[0]);
+    if (!counts.length) { nativeStats?.remove(); nativeStats = null; return; }
+    if (!nativeStats?.isConnected || nativeStats.parentElement !== subtitle.parentElement) {
+      nativeStats?.remove();
+      nativeStats = document.createElement("span");
+      nativeStats.className = "ja-native-stats";
+      subtitle.after(nativeStats);
     }
-    const detail = subtitle.textContent.trim();
-    const artist = detail.split(/\s*[•·|]\s*/)[0];
-    const counts = detail.match(/[\d.,]+\s*[KMB]?\s*(?:views|likes)\b/gi) || [];
-    if (!counts.some(value => /likes/i.test(value))) {
-      const like = document.querySelector("ytmusic-player-page ytmusic-like-button-renderer [aria-label*='likes' i], ytmusic-player-page ytmusic-like-button-renderer[aria-label*='likes' i]");
-      const match = like?.getAttribute("aria-label")?.match(/[\d.,]+\s*[KMB]?\s*likes\b/i);
-      if (match) counts.push(match[0]);
+    const text = counts.join(" · ");
+    if (nativeStats.textContent !== text) nativeStats.textContent = text;
+    const style = getComputedStyle(subtitle);
+    const font = [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight, style.letterSpacing, style.color].join("|");
+    if (nativeStats.dataset.font !== font) {
+      Object.assign(nativeStats.style, {
+        fontFamily: style.fontFamily, fontSize: style.fontSize, fontWeight: style.fontWeight,
+        lineHeight: style.lineHeight, letterSpacing: style.letterSpacing, color: style.color
+      });
+      nativeStats.dataset.font = font;
     }
-    const values = [title.textContent.trim(), artist, counts.join(" · ")];
-    ["title", "artist", "stats"].forEach((name, index) => {
-      const line = trackInfo.querySelector(".ja-track-" + name);
-      if (line.textContent !== values[index]) line.textContent = values[index];
-      line.hidden = !values[index];
-    });
-    title.classList.add("ja-track-source");
-    subtitle.classList.add("ja-track-source");
   }
 
   const popupSelector = "ytmusic-menu-popup-renderer";
@@ -614,46 +628,47 @@
     });
   }
 
-  function handoffDownload() {
-    const url = musicUrl();
-    if (!url) { notify("Music URL unavailable"); return; }
-    if (settings.downloadTarget === "website") {
-      const app = downloadAppUrl();
-      if (!app) { notify("Set a website URL in Enhancer settings"); return; }
-      window.open(app, "_blank", "noopener,noreferrer");
-      void copyMusicUrl();
-      return;
-    }
-    const template = settings.downloadAppTemplate.trim();
-    if (!validAppTemplate(template)) { notify("Set an app link in Enhancer settings"); return; }
-    const id = new URL(url).searchParams.get("v");
-    const shareUrl = "https://youtu.be/" + id;
-    const link = document.createElement("a");
-    link.href = template.replace("{url}", shareUrl);
-    link.hidden = true;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }
-
-  function validAppTemplate(value) {
-    const match = /^([a-z][a-z0-9+.-]*):\/\//i.exec(value);
-    return !!match && !["http", "https", "file", "javascript", "data", "about", "chrome", "blob"].includes(match[1].toLowerCase()) &&
-      value.includes("{url}") && !/[\s\x00-\x1f]/.test(value);
-  }
-
-  function downloadAppUrl() {
+  function downloadWebsiteUrl() {
     try {
       const url = new URL(settings.downloadSite);
       return ["https:", "http:"].includes(url.protocol) ? url.href : "";
     } catch (_) { return ""; }
   }
 
+  function copyShareLink(url) {
+    // Copy synchronously first, before opening the destination takes focus.
+    const field = document.createElement("textarea");
+    field.value = url;
+    field.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch (_) {}
+    field.remove();
+    if (copied) { notify("Music link copied"); return; }
+    if (!navigator.clipboard?.writeText) { notify("Could not copy music link"); return; }
+    navigator.clipboard.writeText(url).then(
+      () => notify("Music link copied"),
+      () => notify("Could not copy music link")
+    );
+  }
+
+  function handoffDownload() {
+    const site = downloadWebsiteUrl();
+    if (!site) { notify("Set a website URL in Enhancer settings"); return; }
+    const url = musicUrl();
+    if (!url) { notify("Music URL unavailable"); return; }
+    const shareUrl = "https://youtu.be/" + new URL(url).searchParams.get("v");
+    // Keep the tab opening inside the original click gesture.
+    copyShareLink(shareUrl);
+    window.open(site, "_blank", "noopener,noreferrer");
+  }
+
   function normalizeSettings(raw) {
     const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
     if (![320, 400, 480, 560, 640].includes(result.miniSize)) result.miniSize = result.miniSize > 640 ? 640 : 400;
     if (!["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
-    if (!["website", "app"].includes(result.downloadTarget)) result.downloadTarget = "app";
+    result.downloadSite = typeof result.downloadSite === "string" ? result.downloadSite : "";
     return result;
   }
 
@@ -678,7 +693,8 @@
     trigger.click();
     const deadline = performance.now() + 1000;
     function finish() {
-      document.documentElement.classList.remove("ja-proxy-menu");
+      // Let the native dropdown finish closing before restoring its visibility.
+      setTimeout(() => document.documentElement.classList.remove("ja-proxy-menu"), 120);
     }
     function attempt() {
       const item = nativeMenuItem(label);
@@ -713,11 +729,17 @@
       button.setAttribute("role", "menuitem");
       button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
         path + '</svg><span>' + label + '</span>';
-      button.addEventListener("click", () => {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
         const source = menuTrigger;
         closePlayerMenu();
-        if (label === "Download" && settings.externalDownload) handoffDownload();
-        else invokeNativeAction(label, source);
+        if (label === "Download") {
+          if (settings.externalDownload) handoffDownload();
+          else invokeNativeAction(label, source);
+          return;
+        }
+        invokeNativeAction(label, source);
       });
       menu.appendChild(button);
     }
@@ -981,10 +1003,11 @@
   }
 
   function update() {
+    watchPlayerBar();
     ensureVolumeControl();
     ensurePlayerButton();
     ensurePlaylistShortcut();
-    ensureTrackInfo();
+    ensureTrackStats();
     syncMiniPlayer();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
@@ -1006,16 +1029,10 @@
     schedulePosition();
   }
 
-  // Follow the site's animated player bounds on every paint.
-  function trackPlayer() {
-    frame = 0;
-    if (!enabled || !overlay) return;
-    position();
-    frame = requestAnimationFrame(trackPlayer);
-  }
-
+  // Position only when layout changes. The artwork is anchored to the panel.
   function schedulePosition() {
-    if (enabled && overlay && !frame) frame = requestAnimationFrame(trackPlayer);
+    if (!enabled || !overlay || frame) return;
+    frame = requestAnimationFrame(() => { frame = 0; position(); });
   }
   chrome.storage.local.get(["settings"], result => {
     settings = normalizeSettings(result.settings);
@@ -1028,6 +1045,8 @@
     }
   });
   document.addEventListener("yt-navigate-finish", () => {
+    watchPlayerBar();
+    watchLayout();
     if (miniCard) requestAnimationFrame(syncMiniPlayer);
     update();
   });
@@ -1049,6 +1068,11 @@
       observer.observe(toggle, { attributes: true, subtree: true,
         attributeFilter: ["playback-mode", "aria-pressed", "aria-selected"] });
     }
+    const likes = document.querySelector("ytmusic-player-page ytmusic-like-button-renderer");
+    if (likes && !watchedBars.has(likes)) {
+      watchedBars.add(likes);
+      observer.observe(likes, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] });
+    }
     const bar = document.querySelector("ytmusic-player-bar");
     if (bar && !watchedBars.has(bar)) {
       watchedBars.add(bar);
@@ -1057,7 +1081,24 @@
     }
   }
   watchPlayerBar();
-  setInterval(watchPlayerBar, 1000);
+  const layoutObserver = new MutationObserver(() => {
+    watchPlayerBar();
+    schedulePosition();
+  });
+  function watchLayout() {
+    const layout = document.querySelector("ytmusic-app-layout");
+    if (layout && !watchedBars.has(layout)) {
+      watchedBars.add(layout);
+      layoutObserver.observe(layout, { attributes: true, attributeFilter: ["player-page-open"] });
+    }
+  }
+  watchLayout();
+  const bootstrap = new MutationObserver(() => {
+    watchPlayerBar();
+    watchLayout();
+    if (document.querySelector("ytmusic-player-bar") && document.querySelector("ytmusic-app-layout")) bootstrap.disconnect();
+  });
+  bootstrap.observe(document.documentElement, { childList: true, subtree: true });
   // Optional floating artwork while the expanded player scrolls out of view.
   let autoScrollFrame = 0;
   function checkAutoMini() {
@@ -1083,5 +1124,7 @@
   }, true);
   window.addEventListener("scroll", schedulePosition, true);
   window.addEventListener("resize", schedulePosition);
-  setInterval(update, 1000);
+  for (const type of ["play", "pause", "volumechange"]) {
+    document.addEventListener(type, () => { if (miniCard) syncMiniPlayer(); }, true);
+  }
 })();

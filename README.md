@@ -6,6 +6,12 @@
 
 A Chromium extension for customizing the YouTube Music player.
 
+## Preview
+
+| Enhancer off | Enhancer on |
+| --- | --- |
+| ![YouTube Music with Enhancer off](assets/enhancer_off.png) | ![YouTube Music with Enhancer on](assets/enhancer_on.png) |
+
 ## Features
 
 - **Only thumbnail** - display track artwork over the video and request Song mode when available.
@@ -13,24 +19,20 @@ A Chromium extension for customizing the YouTube Music player.
 - **Avatars** - hide user and channel profile pictures.
 - **Other images** - hide music thumbnails, banners and header artwork.
 - **Cinema mode** - hide the right-hand panel while keeping navigation and player controls visible.
-- **Miniplayer** - choose one of five sizes and six screen positions, with optional launch when the expanded artwork scrolls out of view. Right-click the card for playback actions.
+- **Miniplayer** - choose one of five sizes and six screen positions, with optional launch when the expanded artwork scrolls out of view. Click the center to play or pause, and right-click for Loop, Shuffle, Fullscreen and Copy music URL.
 - **Quick Actions** - right-click the playing artwork for repeat, shuffle, miniplayer and Copy music URL.
-- **Volume** - optionally hold the right mouse button over the artwork and scroll to adjust the same volume used by the player.
+- **Volume** - adjust the graduated player meter by clicking or scrolling. Optionally hold right-click over the artwork and scroll to adjust volume.
+- **Player controls** - optionally hide like/dislike and the playlist shortcut. The player retains YouTube Music’s native artwork and metadata typography.
 - **Quick toggle** - switch Enhancer on or off from its music-note button in the player.
 - **Player menu** - choose which actions appear in the three-dot menu. Download uses YouTube Music unless you enable the external handoff.
-- **Override Download** - open a configured website and copy the share link, or send it to an installed app using its registered URL protocol.
+- **Override Download** - open a configured website and copy the YouTube share link for pasting.
 - **Settings backup** - export and import settings as JSON.
 
 ## Override Download setup
 
-Open **Override Download** in settings and check **Override YouTube Music Download**.
+In settings, check **Override YouTube Music Download** and enter the destination website URL. Choosing **Download** in the player menu opens the website in a new tab and copies the current track's YouTube share link to the clipboard. Paste it into the website's input. Automatic entry into another website's form is not supported.
 
-- **Website URL**: enter the website address. Clicking Download opens it and copies the music URL for pasting.
-- **Installed app link**: enter the app's registered URL format, with `{url}` where the YouTube share link belongs. For example, Parabolic supports `parabolic://{url}` on systems where its protocol is registered. Install the app first and allow the browser's launch prompt.
-
-Chromium extensions cannot launch an arbitrary executable selected in a file picker. App links require an installed application with a registered protocol. Turn off the override to use YouTube Music's normal Download action.
-
-The **Launch while scrolling** checkbox automatically shows the miniplayer when expanded artwork scrolls out of view. Uncheck it to open the miniplayer only manually.
+Turn off the override to use YouTube Music's normal Download action.
 
 ## Installation
 
@@ -42,6 +44,3 @@ The **Launch while scrolling** checkbox automatically shows the miniplayer when 
 6. Open or refresh [YouTube Music](https://music.youtube.com/). Click the extension toolbar icon to open Settings.
 
 To update, replace the extracted files with the new release, then reload the extension and refresh YouTube Music.
-
-
-Release coming soon!!!
