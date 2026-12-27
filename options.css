@@ -308,3 +308,35 @@ main { min-width: 0; width: 100%; }
 }
 .compact-setting { align-items: center; font-size: 14px; padding: 4px 0; }
 #power .power-track, #power .power-track i { transition-duration: .07s; }
+
+#download-target, .mini-select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #202124;
+  color: inherit;
+  font: inherit;
+  box-shadow: inset 0 1px 4px #0004;
+}
+
+:root {
+  background: #303236;
+  --surface: #25272a;
+  --panel: #1e2023;
+}
+main {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+main::-webkit-scrollbar { display: none; }
+#app-template {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #202124;
+  color: inherit;
+  font: inherit;
+  box-shadow: inset 0 1px 4px #0004;
+}

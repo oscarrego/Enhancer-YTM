@@ -12,6 +12,9 @@
   <symbol id="i-images" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 7"/></symbol>
   <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></symbol>
   <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 5v4"/></symbol>
+  <symbol id="i-mini" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="7" rx="1"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></symbol>
   <symbol id="i-backup" viewBox="0 0 24 24"><path d="M5 3h12l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8"/></symbol>
 </svg>
 <header class="topbar">
@@ -25,10 +28,11 @@
     <a href="#player"><svg><use href="#i-player"/></svg>Player</a>
     <a href="#images"><svg><use href="#i-images"/></svg>Illustration visibility</a>
     <a href="#layout"><svg><use href="#i-layout"/></svg>Layout</a>
-    <a href="#mouse"><svg><use href="#i-mouse"/></svg>Volume</a>
+    <a href="#miniplayer"><svg><use href="#i-mini"/></svg>Miniplayer</a>
+    <a href="#mouse"><svg><use href="#i-volume"/></svg>Volume</a>
     <a href="#quick-actions"><svg><use href="#i-player"/></svg>Quick Actions</a>
     <a href="#player-menu"><svg><use href="#i-layout"/></svg>Player menu</a>
-    <a href="#downloads"><svg><use href="#i-backup"/></svg>Download handoff</a>
+    <a href="#downloads"><svg><use href="#i-download"/></svg>Override Download</a>
     <a href="#backup"><svg><use href="#i-backup"/></svg>Backup</a>
   </nav>
   <main tabindex="-1">
@@ -37,6 +41,7 @@
         <h2>Player</h2>
         <label class="setting"><input type="checkbox" data-setting="onlyArtwork"><span><strong>Only thumbnail</strong><small>Show track artwork over video and prefer Song mode.</small></span></label>
         <label class="setting"><input type="checkbox" data-setting="hideLikes"><span><strong>Hide like and dislike</strong><small>Remove the like and dislike buttons from the player bar.</small></span></label>
+        <label class="setting"><input type="checkbox" data-setting="hidePlaylist"><span><strong>Hide save to playlist</strong><small>Remove the playlist shortcut from the player bar.</small></span></label>
         <label class="setting"><input type="checkbox" data-setting="blackout"><span><strong>Blackout</strong><small>Save visual data by hiding artwork and showing the Enhancer logo on black.</small></span></label>
       </section>
       <section id="images" class="panel">
@@ -47,6 +52,27 @@
       <section id="layout" class="panel">
         <h2>Layout</h2>
         <label class="setting"><input type="checkbox" data-setting="hidePanel"><span><strong>Cinema mode</strong><small>Hide Up Next, Lyrics, Comments and Related.</small></span></label>
+      </section>
+      <section id="miniplayer" class="panel">
+        <h2>Miniplayer</h2>
+        <label class="setting"><input type="checkbox" data-setting="miniAuto"><span><strong>Launch while scrolling</strong><small>Automatically show the floating player when you scroll past the expanded artwork. When unchecked, open it manually.</small></span></label>
+        <label class="download-url-label" for="mini-size">Miniplayer size</label>
+        <select id="mini-size" class="mini-select">
+          <option value="320">320 × 180</option>
+          <option value="400">400 × 225</option>
+          <option value="480">480 × 270</option>
+          <option value="560">560 × 315</option>
+          <option value="640">640 × 360</option>
+        </select>
+        <label class="download-url-label" for="mini-position">Miniplayer position</label>
+        <select id="mini-position" class="mini-select">
+          <option value="top-left">Top left corner</option>
+          <option value="top-center">Top center</option>
+          <option value="top-right">Top right corner</option>
+          <option value="bottom-left">Bottom left corner</option>
+          <option value="bottom-center">Bottom center</option>
+          <option value="bottom-right">Bottom right corner</option>
+        </select>
       </section>
       <section id="mouse" class="panel">
         <h2>Volume</h2>
@@ -63,7 +89,7 @@
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuStartMix"><span>Start mix</span></label>
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuPlayNext"><span>Play next</span></label>
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuAddQueue"><span>Add to queue</span></label>
-        <label class="setting compact-setting"><input type="checkbox" data-setting="menuLike"><span>Like / unlike</span></label>
+        <label class="setting compact-setting"><input type="checkbox" data-setting="menuLike"><span>Like / dislike</span></label>
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuDownload"><span>Download</span></label>
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuPlaylist"><span>Save to playlist</span></label>
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuRemoveQueue"><span>Remove from queue</span></label>
@@ -76,11 +102,23 @@
         </div>
       </section>
       <section id="downloads" class="panel">
-        <h2>Download handoff</h2>
-        <label class="setting"><input type="checkbox" data-setting="externalDownload"><span><strong>Override YouTube Music Download</strong><small>When off, Download uses YouTube Music. When on, open your app and copy the music URL.</small></span></label>
-        <label class="download-url-label" for="download-site">App or website URL</label>
-        <input id="download-site" type="url" placeholder="https://example.com" autocomplete="off">
-        <small id="download-status" aria-live="polite">Choose a trusted app that supports your own or authorized music.</small>
+        <h2>Override Download</h2>
+        <label class="setting"><input type="checkbox" data-setting="externalDownload"><span><strong>Override YouTube Music Download</strong><small>When off, Download uses YouTube Music. When on, send the music URL to your selected destination.</small></span></label>
+        <label class="download-url-label" for="download-target">Download destination</label>
+        <select id="download-target">
+          <option value="website">Website URL</option>
+          <option value="app">Installed app link</option>
+        </select>
+        <div id="website-settings" hidden>
+          <label class="download-url-label" for="download-site">Website URL</label>
+          <input id="download-site" type="url" placeholder="https://example.com" autocomplete="off">
+        </div>
+        <div id="app-settings" hidden>
+          <label class="download-url-label" for="app-template">Application link</label>
+          <input id="app-template" type="text" placeholder="parabolic://{url}" autocomplete="off">
+          <small>Enter the installed app's registered link format. Use {url} for the music share link.</small>
+        </div>
+        <small id="download-status" aria-live="polite"></small>
       </section>
       <section id="backup" class="panel">
         <h2>Backup</h2>

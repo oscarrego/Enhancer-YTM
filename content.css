@@ -460,15 +460,22 @@ html.ja-active .ja-track-source { display: none !important; }
 
 .ja-mini-card {
   position: fixed;
-  right: 16px;
-  width: min(432px, calc(100vw - 32px));
+  right: 8px;
+  bottom: var(--ja-mini-bottom, 84px);
+  width: min(var(--ja-mini-width, 400px), calc(100vw - 16px), calc((100vh - 100px) * 16 / 9));
+  transition: none !important;
+  animation: none !important;
   aspect-ratio: 16 / 9;
-  z-index: 2147483644;
+  z-index: 100;
   overflow: hidden;
   border-radius: 8px;
   background: #080808;
   box-shadow: 0 5px 20px #0008;
 }
+.ja-mini-card[data-position^="top-"] { top: 8px; bottom: auto; }
+.ja-mini-card[data-position$="-left"] { left: 8px; right: auto; }
+.ja-mini-card[data-position$="-center"] { left: 50%; right: auto; transform: translateX(-50%); }
+.ja-mini-card[data-position$="-right"] { right: 8px; left: auto; }
 .ja-mini-center {
   position: absolute;
   inset: 0;
@@ -565,4 +572,23 @@ html.ja-active ytmusic-player-bar .ja-track-info span {
   max-width: 100%;
   margin: 0 !important;
   padding: 0 !important;
+}
+
+/* Apply the player layout immediately when switching to or from the card. */
+html.ja-player-snap ytmusic-player-page,
+html.ja-player-snap ytmusic-app-layout,
+html.ja-player-snap ytmusic-app-layout #player-page,
+html.ja-player-snap ytmusic-app-layout #player-page-container {
+  transition: none !important;
+  animation: none !important;
+}
+
+html.ja-player-snap ytmusic-player-page *,
+html.ja-player-snap ytmusic-app-layout #player-page-container * {
+  transition: none !important;
+  animation: none !important;
+}
+
+html:has(ytmusic-popup-container [opened], tp-yt-iron-dropdown[opened], tp-yt-paper-dialog[opened]) .ja-mini-card {
+  z-index: 0;
 }
