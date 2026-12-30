@@ -706,7 +706,7 @@
   function updateMiniAspect(card, image) {
     const ratio = !settings.blackout && image.complete && image.naturalWidth && image.naturalHeight ?
       image.naturalWidth / image.naturalHeight : settings.blackout ? 1 : 16 / 9;
-    const value = String(Math.max(.5, Math.min(2.4, ratio)));
+    const value = String(ratio);
     if (card.style.getPropertyValue("--ja-mini-ratio") !== value)
       card.style.setProperty("--ja-mini-ratio", value);
   }

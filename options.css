@@ -342,8 +342,8 @@ main { min-width: 0; width: 100%; }
 }
 :root {
   background: #2b2d30;
-  --surface: #25272a;
-  --panel: #25272a;
+  --surface: #202225;
+  --panel: #202225;
 }
 main {
   scrollbar-width: none;
@@ -362,7 +362,7 @@ main::-webkit-scrollbar { display: none; }
 
 /* Settings cards are lighter than the content well. */
 main { background: #25272a; }
-.panel { background: #2b2d30; }
+.panel { background: var(--panel); }
 .mini-select { width: max-content; max-width: 100%; display: block; }
 .step-slider {
   --step-progress: 50%;
