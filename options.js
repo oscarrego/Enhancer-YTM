@@ -1,7 +1,12 @@
 const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
+defaults.volumeStyle = "classic";
+defaults.audioVisualizer = false;
+const styleSelect = document.getElementById("volume-style");
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
+  styleSelect.value = settings.volumeStyle;
+  styleSelect.disabled = !settings.active;
   const power = document.getElementById("power");
   power.setAttribute("aria-checked", String(settings.active));
   const site = document.getElementById("download-site");
@@ -19,7 +24,8 @@ function render() {
 }
 function normalizeSettings(raw) {
   const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
-  if (![320, 400, 480, 560, 640].includes(result.miniSize)) result.miniSize = result.miniSize > 640 ? 640 : 400;
+  if (!["classic", "bars", "dial"].includes(result.volumeStyle)) result.volumeStyle = "classic";
+  if (![320, 400, 480].includes(result.miniSize)) result.miniSize = result.miniSize > 480 ? 480 : 400;
   if (!["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
   result.downloadSite = typeof result.downloadSite === "string" ? result.downloadSite : "";
   return result;
@@ -38,6 +44,10 @@ document.getElementById("power").addEventListener("click", () => {
 });
 for (const input of switches) input.addEventListener("change", () => {
   settings[input.dataset.setting] = input.checked;
+  save();
+});
+styleSelect.addEventListener("change", () => {
+  settings.volumeStyle = styleSelect.value;
   save();
 });
 function validDownloadSite(value) {
@@ -132,7 +142,9 @@ fileInput.addEventListener("change", async () => {
       if (typeof value === "boolean" && typeof candidate === "boolean") restored[key] = candidate;
       if (key === "downloadSite" && typeof candidate === "string") restored[key] = validDownloadSite(candidate);
     }
-    if ([320, 400, 480, 560, 640].includes(data.settings.miniSize)) restored.miniSize = data.settings.miniSize;
+    if ([320, 400, 480].includes(data.settings.miniSize)) restored.miniSize = data.settings.miniSize;
+    else if ([560, 640].includes(data.settings.miniSize)) restored.miniSize = 480;
+    if (["classic", "bars", "dial"].includes(data.settings.volumeStyle)) restored.volumeStyle = data.settings.volumeStyle;
     if (["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(data.settings.miniPosition)) restored.miniPosition = data.settings.miniPosition;
     settings = restored;
     save();

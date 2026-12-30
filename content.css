@@ -366,15 +366,31 @@ html.ja-hide-likes ytmusic-player-bar [aria-label="Remove dislike"] {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 40px;
+  width: 32px;
   height: 40px;
-  padding: 8px;
-  margin: 0 2px;
+  padding: 4px;
+  margin: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: #fff;
   cursor: pointer;
+}
+.ja-playlist-shortcut + ytmusic-menu-renderer { margin-left: -6px; }
+.ja-audio-visualizer {
+  display: block;
+  flex: 0 0 108px;
+  width: 108px;
+  height: 32px;
+  margin-left: 12px;
+  align-self: center;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .ja-audio-visualizer { width: 68px; flex-basis: 68px; margin-left: 7px; }
+}
+@media (max-width: 650px) {
+  .ja-audio-visualizer { display: none; }
 }
 .ja-playlist-shortcut svg { width: 24px; height: 24px; }
 .ja-playlist-shortcut:hover, .ja-playlist-shortcut:focus-visible { background: #ffffff18; }
@@ -528,42 +544,44 @@ html.ja-player-snap ytmusic-player-page * {
   animation-delay: 0s !important;
 }
 
-/* The range remains keyboard accessible over the graduated volume meter. */
+/* Rotary control. The hidden range provides native keyboard semantics. */
 .ja-native-volume {
   position: relative;
-  width: clamp(94px, 8vw, 140px);
-  height: 36px;
-  padding: 4px 5px;
+  width: 56px;
+  height: 56px;
   box-sizing: border-box;
-  cursor: pointer;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
 }
-.ja-native-volume .ja-volume-bars {
-  display: block;
+.ja-dial-art, .ja-dial-scale {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: 26px;
+  height: 100%;
   pointer-events: none;
-  background: linear-gradient(to right, var(--filled, #f3f3f5) var(--volume, 50%), #55565b var(--volume, 50%));
-  mask-image: repeating-linear-gradient(to right, #000 0 3px, transparent 3px 5px);
-  clip-path: polygon(0 85%, 100% 0, 100% 100%, 0 100%);
 }
-.ja-native-volume:hover, .ja-native-volume:focus-within { --filled: #ff1744; }
+.ja-dial-tick {
+  stroke: #55565a;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.ja-dial-tick.is-lit {
+  stroke: #17d58a;
+  filter: drop-shadow(0 0 2px #17d58a88);
+}
 .ja-native-volume input[type="range"] {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  margin: 0;
   opacity: 0;
-  cursor: pointer;
+  pointer-events: none;
 }
-/* Mouse clicks have no outline. Keyboard focus remains visible in neutral gray. */
-.ja-native-volume:focus-within { outline: none; }
 .ja-native-volume:has(input:focus-visible) {
-  outline: 1px solid #a0a0a5;
-  outline-offset: 2px;
-  border-radius: 5px;
+  outline: none;
 }
-.ja-native-volume::after { content: none !important; }
-.ja-native-volume input:focus-visible { outline: none; }
 html.ja-active ytmusic-player-bar #volume-icon,
 html.ja-active ytmusic-player-bar tp-yt-paper-icon-button:has(#volume-icon),
 html.ja-active ytmusic-player-bar button:has(#volume-icon),
@@ -584,3 +602,120 @@ html.ja-active ytmusic-player-bar .ja-native-volume-button,
 html.ja-active ytmusic-player-bar .ja-native-volume-group:not(:has(.ja-native-volume)) {
   display: none !important;
 }
+
+/* Volume styles */
+.ja-native-volume {
+  margin-right: 12px;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.ja-native-volume :focus { outline: none !important; }
+.ja-volume-classic {
+  width: 116px;
+  height: 38px;
+  gap: 7px;
+  cursor: default;
+  touch-action: auto;
+}
+.ja-classic-mute {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 32px;
+  padding: 3px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #aaa;
+  cursor: pointer;
+}
+.ja-classic-mute:hover, .ja-classic-mute:focus-visible { color: #eee; }
+.ja-classic-mute svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ja-volume-classic input[type="range"] {
+  position: static;
+  width: 77px;
+  min-width: 0;
+  height: 22px;
+  opacity: 1;
+  pointer-events: auto;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.ja-volume-classic input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 5px;
+  background: linear-gradient(to right, #ff1744 var(--volume, 50%), #56575b var(--volume, 50%));
+}
+.ja-volume-classic input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: #ff1744;
+}
+.ja-volume-classic input:focus-visible::-webkit-slider-thumb { background: #ff6680; }
+
+.ja-volume-bars {
+  width: 100px;
+  height: 36px;
+  cursor: pointer;
+  flex: 0 0 100px;
+}
+.ja-level-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  width: 100%;
+  height: 27px;
+  pointer-events: none;
+}
+.ja-level-bar {
+  display: block;
+  flex: 0 0 3px;
+  height: var(--bar-height);
+  border-radius: 2px;
+  background: #494a4e;
+}
+.ja-level-bar.is-lit { background: #e5e5e7; }
+.ja-volume-bars:hover .ja-level-bar { background: #70252a; }
+.ja-volume-bars:hover .ja-level-bar.is-lit { background: #ff0000; }
+.ja-volume-bars input[type="range"] {
+  opacity: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ja-volume-bars:has(input:focus-visible) .ja-level-bar.is-lit { background: #fff; }
+.ja-dial-art {
+  position: absolute;
+  inset: 0;
+  width: 64px;
+  height: 56px;
+  pointer-events: none;
+}
+.ja-dial-art .ja-dial-scale {
+  display: block;
+  width: 64px;
+  height: 56px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ja-native-volume.ja-volume-dial { position: relative; width: 64px; height: 56px; cursor: ns-resize; }
+.ja-dial-art .ja-dial-tick {
+  stroke: #505155;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.ja-dial-art .ja-dial-tick.is-lit { stroke: #17d58a; }
+.ja-native-volume:has(input:focus-visible) .ja-dial-pointer rect { fill: #8affc8; }

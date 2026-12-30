@@ -1,6 +1,8 @@
 (() => {
   "use strict";
   const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
+  defaults.volumeStyle = "classic";
+  defaults.audioVisualizer = false;
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -16,6 +18,10 @@
   let artworkMenu = null;
   let siteVolume = null;
   let volumeControl = null;
+  let lastAudibleVolume = 50;
+  let visualizerEnabled = false;
+  let visualizerCanvas = null;
+  let visualizerHeights = new Float32Array(32);
   let wheelVolumeRemainder = 0;
   let lastMeterWheel = 0;
   let lastMeterDirection = 0;
@@ -254,6 +260,63 @@
     button.title = settings.active ? "Enhancer is on" : "Enhancer is off";
   }
 
+  function drawVisualizer(levels = []) {
+    if (!visualizerCanvas?.isConnected) return;
+    const ctx = visualizerCanvas.getContext("2d");
+    if (!ctx) return;
+    const w = 108, h = 32;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    if (visualizerCanvas.width !== Math.round(w * ratio)) {
+      visualizerCanvas.width = Math.round(w * ratio);
+      visualizerCanvas.height = Math.round(h * ratio);
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#f1f1f1";
+    for (let i = 0; i < 32; i++) {
+      const level = Math.max(0, Math.min(1, levels[i] || 0));
+      const target = 3 + Math.pow(level, .7) * 23;
+      visualizerHeights[i] = levels.length ? visualizerHeights[i] + (target - visualizerHeights[i]) *
+        (target > visualizerHeights[i] ? .65 : .3) : 3;
+      const height = Math.max(3, visualizerHeights[i]);
+      const x = 1 + i * (w - 4) / 31;
+      ctx.beginPath();
+      ctx.roundRect(x, (h - height) / 2, 2, height, 1);
+      ctx.fill();
+    }
+  }
+  document.addEventListener("eytm-visualizer-levels", event => {
+    if (visualizerEnabled && Array.isArray(event.detail)) drawVisualizer(event.detail);
+  });
+  document.addEventListener("pause", () => drawVisualizer(), true);
+
+  function ensureVisualizer() {
+    const active = !!(settings.active && settings.audioVisualizer);
+    if (active !== visualizerEnabled) {
+      visualizerEnabled = active;
+      document.dispatchEvent(new CustomEvent("eytm-visualizer-enable", { detail: active }));
+    }
+    if (!active) {
+      visualizerCanvas?.remove();
+      visualizerCanvas = null;
+      return;
+    }
+    const bar = document.querySelector("ytmusic-player-bar");
+    const time = bar?.querySelector(".time-info, #time-info, .time-info-wrapper");
+    const left = bar?.querySelector(".left-controls");
+    if (!time && !left) return;
+    if (!visualizerCanvas?.isConnected) {
+      visualizerCanvas = document.createElement("canvas");
+      visualizerCanvas.className = "ja-audio-visualizer";
+      visualizerCanvas.setAttribute("aria-hidden", "true");
+      if (time) time.after(visualizerCanvas);
+      else left.append(visualizerCanvas);
+      drawVisualizer();
+    } else if (time && time.nextElementSibling !== visualizerCanvas) {
+      time.after(visualizerCanvas);
+    }
+  }
+
   function renderVolume(value) {
     if (!volumeControl) return;
     const volume = Math.max(0, Math.min(100, Math.round(value)));
@@ -262,7 +325,26 @@
     const wrapper = volumeControl.closest(".ja-native-volume");
     if (!wrapper) return;
     wrapper.dataset.volume = volume + "%";
+    if (volume > 0) lastAudibleVolume = volume;
     wrapper.style.setProperty("--volume", volume + "%");
+    const mute = wrapper.querySelector(".ja-classic-mute");
+    if (mute) {
+      mute.setAttribute("aria-label", volume ? "Mute" : "Unmute");
+      mute.setAttribute("aria-pressed", String(volume === 0));
+      mute.querySelector(".ja-sound-waves").style.display = volume ? "" : "none";
+      mute.querySelector(".ja-sound-cross").style.display = volume ? "none" : "";
+    }
+    wrapper.querySelectorAll(".ja-level-bar").forEach((bar, index) => {
+      bar.classList.toggle("is-lit", index < Math.ceil(volume / 100 * 12));
+    });
+    wrapper.style.setProperty("--dial-angle", (-30 + volume * 1.2) + "deg");
+    wrapper.querySelector(".ja-dial-pointer")?.setAttribute("transform",
+      "rotate(" + (-30 + volume * 1.2) + " 28 29)");
+    wrapper.querySelectorAll(".ja-dial-tick").forEach((tick, index) => {
+      tick.classList.toggle("is-lit", index <= Math.floor(volume / 10) && volume > 0);
+      tick.setAttribute("y1", (6 - index * .18 - volume * .012).toFixed(2));
+      tick.setAttribute("y2", (9 - index * .04).toFixed(2));
+    });
   }
 
   function setPlayerVolume(value) {
@@ -279,13 +361,29 @@
     }
     const bar = document.querySelector("ytmusic-player-bar");
     if (!bar) return;
-    if (!volumeControl?.isConnected || !bar.contains(volumeControl)) {
+    const style = ["classic", "bars", "dial"].includes(settings.volumeStyle) ? settings.volumeStyle : "classic";
+    if (!volumeControl?.isConnected || !bar.contains(volumeControl) ||
+        volumeControl.closest(".ja-native-volume")?.dataset.style !== style) {
       volumeControl?.closest(".ja-native-volume")?.remove();
       const wrapper = document.createElement("span");
-      wrapper.className = "ja-native-volume";
+      wrapper.className = "ja-native-volume ja-volume-" + style;
+      wrapper.dataset.style = style;
       const meter = document.createElement("span");
-      meter.className = "ja-volume-bars";
+      meter.className = "ja-dial-art";
       meter.setAttribute("aria-hidden", "true");
+      if (style === "dial") {
+        const ticks = Array.from({ length: 11 }, (_, i) =>
+          '<line class="ja-dial-tick" x1="28" y1="6" x2="28" y2="9" transform="rotate(' +
+          (-30 + i * 12) + ' 28 29)"/>').join("");
+        meter.innerHTML = '<svg viewBox="0 0 64 56" class="ja-dial-scale">' +
+          '<defs><radialGradient id="eytm-dial-face" cx="45%" cy="34%" r="70%">' +
+          '<stop offset="0" stop-color="#292a2c"/><stop offset=".66" stop-color="#202123"/>' +
+          '<stop offset=".85" stop-color="#36373a"/><stop offset="1" stop-color="#17181a"/>' +
+          '</radialGradient></defs>' + ticks +
+          '<circle cx="28" cy="29" r="19" fill="url(#eytm-dial-face)" stroke="#414246"/>' +
+          '<circle cx="28" cy="29" r="13" fill="#1c1d1f" opacity=".7"/>' +
+          '<g class="ja-dial-pointer"><rect x="26.5" y="12" width="3" height="5" rx="1.5" fill="#17d58a"/></g></svg>';
+      }
       const input = document.createElement("input");
       input.type = "range";
       input.min = "0";
@@ -293,7 +391,65 @@
       input.step = "1";
       input.setAttribute("aria-label", "Enhancer player volume");
       input.addEventListener("input", () => setPlayerVolume(Number(input.value)));
-      wrapper.append(meter, input);
+      if (style === "classic") {
+        const mute = document.createElement("button");
+        mute.type = "button";
+        mute.className = "ja-classic-mute";
+        mute.setAttribute("aria-label", "Mute");
+        mute.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="ja-sound-waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="ja-sound-cross" d="m16 9 6 6m0-6-6 6"/></svg>';
+        mute.addEventListener("click", event => {
+          event.stopPropagation();
+          const current = siteVolume ?? Number(input.value);
+          setPlayerVolume(current ? 0 : lastAudibleVolume || 50);
+        });
+        wrapper.append(mute, input);
+      } else if (style === "bars") {
+        const bars = document.createElement("span");
+        bars.className = "ja-level-bars";
+        bars.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < 12; i++) {
+          const bar = document.createElement("i");
+          bar.className = "ja-level-bar";
+          bar.style.setProperty("--bar-height", (5 + i * 1.9) + "px");
+          bars.append(bar);
+        }
+        wrapper.append(bars, input);
+      } else wrapper.append(meter, input);
+      let drag = null;
+      function dialAngle(event) {
+        const rect = wrapper.getBoundingClientRect();
+        const scale = rect.width / 64;
+        const dx = event.clientX - (rect.left + 28 * scale);
+        const dy = event.clientY - (rect.top + 29 * scale);
+        return { angle: Math.atan2(dx, -dy) * 180 / Math.PI, radius: Math.hypot(dx, dy) };
+      }
+      if (style === "dial") wrapper.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        document.dispatchEvent(new CustomEvent("eytm-volume-get"));
+        const polar = dialAngle(event);
+        const onScale = polar.radius > wrapper.clientWidth * .32 && polar.angle >= -35 && polar.angle <= 95;
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+          volume: siteVolume ?? Number(input.value), onScale };
+        wrapper.setPointerCapture(event.pointerId);
+        input.focus({ preventScroll: true });
+        if (onScale) setPlayerVolume((polar.angle + 30) / 1.2);
+      });
+      if (style === "dial") wrapper.addEventListener("pointermove", event => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const dx = event.clientX - drag.x, dy = drag.y - event.clientY;
+        if (drag.onScale) {
+          const polar = dialAngle(event);
+          if (polar.angle >= -45 && polar.angle <= 110) setPlayerVolume((polar.angle + 30) / 1.2);
+        } else {
+          setPlayerVolume(drag.volume + (Math.abs(dy) >= Math.abs(dx) ? dy : dx) * 1.25);
+        }
+      });
+      const endDrag = event => { if (drag?.id === event.pointerId) drag = null; };
+      wrapper.addEventListener("pointerup", endDrag);
+      wrapper.addEventListener("pointercancel", endDrag);
+      wrapper.addEventListener("lostpointercapture", endDrag);
       wrapper.addEventListener("wheel", event => {
         const delta = event.deltaY || event.deltaX;
         if (!delta) return;
@@ -666,7 +822,8 @@
 
   function normalizeSettings(raw) {
     const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
-    if (![320, 400, 480, 560, 640].includes(result.miniSize)) result.miniSize = result.miniSize > 640 ? 640 : 400;
+    if (!["classic", "bars", "dial"].includes(result.volumeStyle)) result.volumeStyle = "classic";
+    if (![320, 400, 480].includes(result.miniSize)) result.miniSize = result.miniSize > 480 ? 480 : 400;
     if (!["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
     result.downloadSite = typeof result.downloadSite === "string" ? result.downloadSite : "";
     return result;
@@ -1004,6 +1161,7 @@
 
   function update() {
     watchPlayerBar();
+    ensureVisualizer();
     ensureVolumeControl();
     ensurePlayerButton();
     ensurePlaylistShortcut();

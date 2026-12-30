@@ -10,37 +10,29 @@ A Chromium extension for customizing the YouTube Music player.
 
 | Enhancer off | Enhancer on |
 | --- | --- |
-| ![YouTube Music with Enhancer off](assets/enhancer_off.png) | ![YouTube Music with Enhancer on](assets/enhancer_on.png) |
+| ![Enhancer off](assets/enhancer_off.png) | ![Enhancer on](assets/enhancer_on.png) |
 
 ## Features
 
-- **Only thumbnail** - display track artwork over the video and request Song mode when available.
-- **Blackout** - replace the player artwork with the Enhancer logo on black.
-- **Avatars** - hide user and channel profile pictures.
-- **Other images** - hide music thumbnails, banners and header artwork.
-- **Cinema mode** - hide the right-hand panel while keeping navigation and player controls visible.
-- **Miniplayer** - choose one of five sizes and six screen positions, with optional launch when the expanded artwork scrolls out of view. Click the center to play or pause, and right-click for Loop, Shuffle, Fullscreen and Copy music URL.
-- **Quick Actions** - right-click the playing artwork for repeat, shuffle, miniplayer and Copy music URL.
-- **Volume** - adjust the graduated player meter by clicking or scrolling. Optionally hold right-click over the artwork and scroll to adjust volume.
-- **Player controls** - optionally hide like/dislike and the playlist shortcut. The player retains YouTube Music’s native artwork and metadata typography.
-- **Quick toggle** - switch Enhancer on or off from its music-note button in the player.
-- **Player menu** - choose which actions appear in the three-dot menu. Download uses YouTube Music unless you enable the external handoff.
-- **Override Download** - open a configured website and copy the YouTube share link for pasting.
-- **Settings backup** - export and import settings as JSON.
-
-## Override Download setup
-
-In settings, check **Override YouTube Music Download** and enter the destination website URL. Choosing **Download** in the player menu opens the website in a new tab and copies the current track's YouTube share link to the clipboard. Paste it into the website's input. Automatic entry into another website's form is not supported.
-
-Turn off the override to use YouTube Music's normal Download action.
+- **Only thumbnail** shows track artwork.
+- **Blackout** replaces artwork with the Enhancer logo.
+- **Illustration visibility** hides avatars and other images.
+- **Cinema mode** hides the right panel.
+- **Miniplayer** offers three sizes and six positions.
+- **Quick Actions** provides repeat, shuffle and player shortcuts.
+- **Volume** offers classic, bar and dial styles.
+- **Audio Visualizer** shows audio-reactive bars beside the playback time.
+- **Player controls** can hide likes and the playlist shortcut.
+- **Player menu** lets you choose three-dot actions.
+- **Override Download** opens your chosen website.
+- **Backup** exports and imports settings.
 
 ## Installation
 
-1. Download the extension ZIP from the [latest release](https://github.com/oscarrego/Enhancer-YTM/releases/latest).
-2. Extract the ZIP to a permanent folder.
-3. Open `chrome://extensions`, `brave://extensions` or `edge://extensions`.
-4. Turn on **Developer mode**, then select **Load unpacked**.
-5. Choose the extracted folder containing `manifest.json`.
-6. Open or refresh [YouTube Music](https://music.youtube.com/). Click the extension toolbar icon to open Settings.
+1. Download and extract the ZIP from the [latest release](https://github.com/oscarrego/Enhancer-YTM/releases/latest).
+2. Open `chrome://extensions`, `brave://extensions` or `edge://extensions`.
+3. Enable **Developer mode** and select **Load unpacked**.
+4. Select the folder containing `manifest.json`.
+5. Refresh [YouTube Music](https://music.youtube.com/).
 
-To update, replace the extracted files with the new release, then reload the extension and refresh YouTube Music.
+Developed by [Oscar](https://github.com/oscarrego).
