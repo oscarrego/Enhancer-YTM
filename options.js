@@ -1,9 +1,11 @@
-const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
+const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
 defaults.volumeStyle = "classic";
 defaults.audioVisualizer = false;
 defaults.visualizerAlignment = "center";
 defaults.visualizerBars = 16;
-defaults.visualizerBaseline = true;
+defaults.volumeStep = 5;
+const volumeSteps = [1, 3, 5, 10, 20];
+const stepSlider = document.getElementById("volume-step");
 const styleSelect = document.getElementById("volume-style");
 const visualizerSelects = [
   [document.getElementById("visualizer-alignment"), "visualizerAlignment"],
@@ -12,6 +14,11 @@ const visualizerSelects = [
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
+  stepSlider.value = String(volumeSteps.indexOf(settings.volumeStep));
+  stepSlider.disabled = !settings.active;
+  stepSlider.style.setProperty("--step-progress", (Number(stepSlider.value) * 25) + "%");
+  stepSlider.setAttribute("aria-valuetext", settings.volumeStep + "%");
+  document.getElementById("volume-step-value").textContent = settings.volumeStep + "%";
   for (const [select, key] of visualizerSelects) {
     select.value = String(settings[key]);
     select.disabled = !settings.active;
@@ -23,7 +30,7 @@ function render() {
   const site = document.getElementById("download-site");
   site.value = settings.downloadSite;
   site.disabled = !settings.active;
-  for (const [id, key] of [["mini-size", "miniSize"], ["mini-position", "miniPosition"]]) {
+  for (const [id, key] of [["mini-position", "miniPosition"]]) {
     const select = document.getElementById(id);
     select.value = String(settings[key]);
     select.disabled = !settings.active;
@@ -35,6 +42,8 @@ function render() {
 }
 function normalizeSettings(raw) {
   const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
+  if (!volumeSteps.includes(result.volumeStep)) result.volumeStep = 5;
+  delete result.visualizerBaseline;
   if (!["center", "bottom"].includes(result.visualizerAlignment)) result.visualizerAlignment = "center";
   if (![12, 16, 20].includes(result.visualizerBars)) result.visualizerBars = 16;
   if (!["classic", "bars", "dial"].includes(result.volumeStyle)) result.volumeStyle = "classic";
@@ -61,6 +70,11 @@ for (const input of switches) input.addEventListener("change", () => {
   settings[input.dataset.setting] = input.checked;
   save();
 });
+stepSlider.addEventListener("input", () => {
+  settings.volumeStep = volumeSteps[Number(stepSlider.value)] ?? 5;
+  render();
+});
+stepSlider.addEventListener("change", save);
 styleSelect.addEventListener("change", () => {
   settings.volumeStyle = styleSelect.value;
   save();
@@ -75,7 +89,7 @@ function validDownloadSite(value) {
     return ["https:", "http:"].includes(url.protocol) ? url.href : "";
   } catch (_) { return ""; }
 }
-for (const [id, key] of [["mini-size", "miniSize"], ["mini-position", "miniPosition"]]) {
+for (const [id, key] of [["mini-position", "miniPosition"]]) {
   document.getElementById(id).addEventListener("change", event => {
     settings[key] = key === "miniSize" ? Number(event.target.value) : event.target.value;
     save();
@@ -161,8 +175,7 @@ fileInput.addEventListener("change", async () => {
       if (typeof value === "boolean" && typeof candidate === "boolean") restored[key] = candidate;
       if (key === "downloadSite" && typeof candidate === "string") restored[key] = validDownloadSite(candidate);
     }
-    if ([320, 400, 480].includes(data.settings.miniSize)) restored.miniSize = data.settings.miniSize;
-    else if ([560, 640].includes(data.settings.miniSize)) restored.miniSize = 480;
+    if (volumeSteps.includes(data.settings.volumeStep)) restored.volumeStep = data.settings.volumeStep;
     if (["classic", "bars", "dial"].includes(data.settings.volumeStyle)) restored.volumeStyle = data.settings.volumeStyle;
     if (["center", "bottom"].includes(data.settings.visualizerAlignment)) restored.visualizerAlignment = data.settings.visualizerAlignment;
     if ([12, 16, 20].includes(data.settings.visualizerBars)) restored.visualizerBars = data.settings.visualizerBars;

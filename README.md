@@ -11,7 +11,7 @@ A Chromium extension for customizing the YouTube Music player.
 | Enhancer off | Enhancer on |
 | --- | --- |
 | ![Enhancer off, video playback](assets/enhancer_off.png) | ![Enhancer on, music artwork](assets/enhancer_on.png) |
-| ★ Video plays | ★ Music artwork only |
+| \*Video still plays | \*Just music |
 
 ## Features
 
@@ -19,10 +19,10 @@ A Chromium extension for customizing the YouTube Music player.
 - **Blackout** replaces artwork with the Enhancer logo.
 - **Illustration visibility** hides avatars and other images.
 - **Cinema mode** hides the right panel.
-- **Miniplayer** offers three sizes and four corner positions.
+- **Miniplayer** follows the artwork shape automatically and offers four corner positions.
 - **Quick Actions** provides repeat, shuffle and player shortcuts.
-- **Volume** offers classic, bar and dial styles.
-- **Audio Visualizer** shows audio-reactive bars beside the playback time.
+- **Volume** offers classic, bar and dial styles with adjustable scroll steps.
+- **Audio Visualizer** shows audio-reactive bars beside the playback time. The bars fade from YouTube red to soft pink.
 - **Player controls** can hide likes and the playlist shortcut.
 - **Player menu** lets you choose three-dot actions.
 - **Override Download** opens your chosen website.

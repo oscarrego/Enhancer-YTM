@@ -48,12 +48,7 @@
       <section id="miniplayer" class="panel">
         <h2>Miniplayer</h2>
         <label class="setting"><input type="checkbox" data-setting="miniAuto"><span><strong>Launch while scrolling</strong><small>Show the miniplayer when artwork scrolls out of view.</small></span></label>
-        <label class="download-url-label" for="mini-size">Miniplayer size</label>
-        <select id="mini-size" class="mini-select">
-          <option value="320">320 × 180</option>
-          <option value="400">400 × 225</option>
-          <option value="480">480 × 270</option>
-        </select>
+        <small>Size and shape follow the current artwork automatically.</small>
         <label class="download-url-label" for="mini-position">Miniplayer position</label>
         <select id="mini-position" class="mini-select">
           <option value="top-left">Top left corner</option>
@@ -79,6 +74,9 @@
           <option value="bars">Bar style</option>
           <option value="dial">Dial style</option>
         </select>
+        <label class="download-url-label" for="volume-step">Scroll step <output id="volume-step-value">5%</output></label>
+        <input id="volume-step" class="step-slider" type="range" min="0" max="4" step="1" value="2" aria-label="Volume change per scroll">
+        <div class="step-labels" aria-hidden="true"><span>1%</span><span>3%</span><span>5%</span><span>10%</span><span>20%</span></div>
         <label class="setting"><input type="checkbox" data-setting="artworkVolume"><span><strong>Right-click volume control</strong><small>Hold right-click and scroll over artwork.</small></span></label>
       </section>
       <section id="visualizer" class="panel">
@@ -95,7 +93,6 @@
           <option value="16">16 bars</option>
           <option value="20">20 bars</option>
         </select>
-        <label class="setting"><input type="checkbox" data-setting="visualizerBaseline"><span><strong>Always show baseline</strong></span></label>
       </section>
       <section id="player-menu" class="panel">
         <h2>Player menu</h2>

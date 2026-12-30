@@ -1,11 +1,11 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
   defaults.volumeStyle = "classic";
   defaults.audioVisualizer = false;
   defaults.visualizerAlignment = "center";
   defaults.visualizerBars = 16;
-  defaults.visualizerBaseline = true;
+  defaults.volumeStep = 5;
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -24,6 +24,8 @@
   let lastAudibleVolume = 50;
   let visualizerEnabled = false;
   let visualizerCanvas = null;
+  let visualizerStatus = "off";
+  const visualizerEngine = globalThis.EnhancerAudioVisualizer;
   let visualizerHeights = new Float32Array(0);
   let visualizerConfig = "";
   let wheelVolumeRemainder = 0;
@@ -59,8 +61,12 @@
         // Google-hosted album covers commonly encode their requested size in the URL.
         if ((url.hostname.endsWith(".googleusercontent.com") || url.hostname.endsWith(".ggpht.com")) &&
             /=w\d+-h\d+/.test(url.href)) {
-          append(url.href.replace(/=w\d+-h\d+/, "=w3000-h3000"));
-          append(url.href.replace(/=w\d+-h\d+/, "=w1600-h1600"));
+          for (const size of [3000, 1600]) {
+            append(url.href.replace(/=w(\d+)-h(\d+)/, (_, width, height) => {
+              const scale = size / Math.max(Number(width), Number(height));
+              return "=w" + Math.max(1, Math.round(width * scale)) + "-h" + Math.max(1, Math.round(height * scale));
+            }));
+          }
         } else if ((url.hostname.endsWith(".googleusercontent.com") || url.hostname.endsWith(".ggpht.com")) &&
                    /=s\d+/.test(url.href)) {
           append(url.href.replace(/=s\d+/, "=s3000"));
@@ -276,11 +282,15 @@
     }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#f1f1f1";
+    const gradient = ctx.createLinearGradient(0, 0, w, 0);
+    gradient.addColorStop(0, "#ff0000");
+    gradient.addColorStop(.55, "#ff102d");
+    gradient.addColorStop(1, "#ff315c");
+    ctx.fillStyle = gradient;
     const count = [12, 16, 20].includes(settings.visualizerBars) ? settings.visualizerBars : 16;
     if (visualizerHeights.length !== count) visualizerHeights = new Float32Array(count);
     const slot = (w - 4) / count, barWidth = Math.min(4, slot * .58);
-    const baseline = settings.visualizerBaseline ? 3 : 0;
+    const baseline = 3;
     for (let i = 0; i < count; i++) {
       const start = Math.floor(i * levels.length / count);
       const end = Math.max(start + 1, Math.floor((i + 1) * levels.length / count));
@@ -297,17 +307,44 @@
       ctx.roundRect(x, y, barWidth, height, Math.min(barWidth / 2, height / 2));
       ctx.fill();
     }
+    if (visualizerStatus === "needs-interaction") {
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.moveTo(w / 2 - 3, h / 2 - 5);
+      ctx.lineTo(w / 2 + 5, h / 2);
+      ctx.lineTo(w / 2 - 3, h / 2 + 5);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
-  document.addEventListener("eytm-visualizer-levels", event => {
-    if (visualizerEnabled && Array.isArray(event.detail)) drawVisualizer(event.detail);
-  });
-  document.addEventListener("pause", () => drawVisualizer(), true);
+  function updateVisualizerStatus(status) {
+    visualizerStatus = status;
+    if (!visualizerCanvas) return;
+    const needsClick = status === "needs-interaction";
+    visualizerCanvas.dataset.state = status;
+    visualizerCanvas.title = needsClick ? "Click to start audio visualization" :
+      status === "unavailable" ? "Audio analysis is unavailable for this track" : "Audio visualizer";
+    if (needsClick) {
+      visualizerCanvas.removeAttribute("aria-hidden");
+      visualizerCanvas.setAttribute("role", "button");
+      visualizerCanvas.setAttribute("tabindex", "0");
+      visualizerCanvas.setAttribute("aria-label", visualizerCanvas.title);
+    } else {
+      for (const attr of ["role", "tabindex", "aria-label"]) visualizerCanvas.removeAttribute(attr);
+      visualizerCanvas.setAttribute("aria-hidden", "true");
+    }
+    drawVisualizer();
+  }
+  visualizerEngine?.subscribe(
+    levels => { if (visualizerEnabled) drawVisualizer(levels); },
+    updateVisualizerStatus
+  );
 
   function ensureVisualizer() {
     const active = !!(settings.active && settings.audioVisualizer);
     if (active !== visualizerEnabled) {
       visualizerEnabled = active;
-      document.dispatchEvent(new CustomEvent("eytm-visualizer-enable", { detail: active }));
+      visualizerEngine?.setEnabled(active);
     }
     if (!active) {
       visualizerCanvas?.remove();
@@ -323,13 +360,22 @@
       visualizerCanvas = document.createElement("canvas");
       visualizerCanvas.className = "ja-audio-visualizer";
       visualizerCanvas.setAttribute("aria-hidden", "true");
+      visualizerCanvas.addEventListener("click", () => {
+        if (visualizerStatus === "needs-interaction") visualizerEngine?.activate();
+      });
+      visualizerCanvas.addEventListener("keydown", event => {
+        if (visualizerStatus === "needs-interaction" && ["Enter", " "].includes(event.key)) {
+          event.preventDefault();
+          visualizerEngine?.activate();
+        }
+      });
       if (time) time.after(visualizerCanvas);
       else left.append(visualizerCanvas);
-      drawVisualizer();
+      updateVisualizerStatus(visualizerStatus);
     } else if (time && time.nextElementSibling !== visualizerCanvas) {
       time.after(visualizerCanvas);
     }
-    const config = [settings.visualizerAlignment, settings.visualizerBars, settings.visualizerBaseline].join(":");
+    const config = [settings.visualizerAlignment, settings.visualizerBars].join(":");
     if (config !== visualizerConfig) {
       visualizerConfig = config;
       drawVisualizer();
@@ -486,7 +532,7 @@
         const steps = Math.min(4, Math.floor(wheelVolumeRemainder));
         if (!steps) return;
         wheelVolumeRemainder -= steps;
-        setPlayerVolume(current - Math.sign(delta) * steps * 5);
+        setPlayerVolume(current - Math.sign(delta) * steps * settings.volumeStep);
       }, { passive: false });
       const icon = bar.querySelector("#volume-icon") ||
         bar.querySelector("[aria-label*='mute' i], button[aria-label*='volume' i], tp-yt-paper-icon-button[aria-label*='volume' i]");
@@ -646,15 +692,23 @@
       document.querySelector("ytmusic-player-bar .content-info-wrapper img, ytmusic-player-bar img")?.currentSrc;
     if (!settings.blackout && src && image.src !== src) image.src = src;
     if (settings.blackout) image.removeAttribute("src");
+    updateMiniAspect(miniCard, image);
     miniCard.classList.toggle("ja-mini-blackout", settings.blackout);
     const center = miniCard.querySelector(".ja-mini-play");
     center.setAttribute("aria-label", currentMedia()?.paused ? "Play music" : "Pause music");
     center.dataset.paused = String(!!currentMedia()?.paused);
     const bar = document.querySelector("ytmusic-player-bar")?.getBoundingClientRect();
-    miniCard.style.setProperty("--ja-mini-width", settings.miniSize + "px");
     miniCard.dataset.position = settings.miniPosition;
     const bottom = Math.max(8, bar && bar.top > innerHeight * .5 ? innerHeight - bar.top + 8 : 84);
     miniCard.style.setProperty("--ja-mini-bottom", bottom + "px");
+  }
+
+  function updateMiniAspect(card, image) {
+    const ratio = !settings.blackout && image.complete && image.naturalWidth && image.naturalHeight ?
+      image.naturalWidth / image.naturalHeight : settings.blackout ? 1 : 16 / 9;
+    const value = String(Math.max(.5, Math.min(2.4, ratio)));
+    if (card.style.getPropertyValue("--ja-mini-ratio") !== value)
+      card.style.setProperty("--ja-mini-ratio", value);
   }
 
   function openMiniPlayer(automatic = false) {
@@ -667,6 +721,7 @@
     center.className = "ja-mini-center";
     const image = document.createElement("img");
     image.alt = "";
+    image.addEventListener("load", () => updateMiniAspect(card, image));
     const brand = document.createElement("span");
     brand.className = "ja-mini-brand";
     brand.innerHTML = noteIcon + '<span>Enhancer<small>for YouTube Music</small></span>';
@@ -841,10 +896,10 @@
 
   function normalizeSettings(raw) {
     const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
+    if (![1, 3, 5, 10, 20].includes(result.volumeStep)) result.volumeStep = 5;
     if (!["center", "bottom"].includes(result.visualizerAlignment)) result.visualizerAlignment = "center";
     if (![12, 16, 20].includes(result.visualizerBars)) result.visualizerBars = 16;
     if (!["classic", "bars", "dial"].includes(result.volumeStyle)) result.volumeStyle = "classic";
-    if (![320, 400, 480].includes(result.miniSize)) result.miniSize = result.miniSize > 480 ? 480 : 400;
     if (result.miniPosition === "top-center") result.miniPosition = "top-right";
     if (result.miniPosition === "bottom-center") result.miniPosition = "bottom-right";
     if (!["top-left", "top-right", "bottom-left", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
@@ -1156,7 +1211,7 @@
     const ticks = Math.min(3, Math.floor(Math.abs(wheelRemainder) / 80));
     if (!ticks) return;
     wheelRemainder -= Math.sign(wheelRemainder) * ticks * 80;
-    const step = ticks * 5;
+    const step = ticks * settings.volumeStep;
     const volume = Math.max(0, Math.min(100, siteVolume - Math.sign(delta) * step));
     document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: volume }));
     if (volumeNotice) {
