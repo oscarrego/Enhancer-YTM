@@ -360,8 +360,9 @@ main::-webkit-scrollbar { display: none; }
   100% { box-shadow: 0 3px 8px #0004, inset 0 1px 3px #ffffff09; }
 }
 
-/* Keep the content well at the page tone and cards one shade deeper. */
-main { background: #303236; }
+/* Settings cards are lighter than the content well. */
+main { background: #25272a; }
+.panel { background: #303236; }
 .mini-select { width: max-content; max-width: 100%; display: block; }
 .step-slider {
   --step-progress: 50%;
@@ -390,3 +391,9 @@ main { background: #303236; }
 .step-slider:disabled::-webkit-slider-thumb { background: #77797e; }
 .step-labels { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 #volume-step-value { float: right; color: inherit; }
+
+.step-control { width: min(100%, 190px); }
+.step-control .step-slider:disabled { pointer-events: none; }
+.step-control:has(input:disabled) { cursor: not-allowed; }
+.step-control:has(input:disabled) .step-labels,
+.step-control:has(input:disabled) .download-url-label { color: #92949a; }

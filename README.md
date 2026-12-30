@@ -10,8 +10,8 @@ A Chromium extension for customizing the YouTube Music player.
 
 | Enhancer off | Enhancer on |
 | --- | --- |
-| ![Enhancer off, video playback](assets/enhancer_off.png) | ![Enhancer on, music artwork](assets/enhancer_on.png) |
-| \*Video still plays | \*Just music |
+| ![Enhancer off, video still plays in the background](assets/enhancer_off.png) | ![Enhancer on, music artwork](assets/enhancer_on.png) |
+| \*Video still plays in the background | \*Just music |
 
 ## Features
 

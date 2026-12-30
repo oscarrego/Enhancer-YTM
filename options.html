@@ -74,9 +74,11 @@
           <option value="bars">Bar style</option>
           <option value="dial">Dial style</option>
         </select>
-        <label class="download-url-label" for="volume-step">Scroll step <output id="volume-step-value">5%</output></label>
-        <input id="volume-step" class="step-slider" type="range" min="0" max="4" step="1" value="2" aria-label="Volume change per scroll">
+        <div class="step-control" id="step-control">
+        <label class="download-url-label" for="volume-step">Per tick <output id="volume-step-value">5%</output></label>
+        <input id="volume-step" class="step-slider" type="range" min="0" max="4" step="1" value="2" aria-label="Volume change per tick">
         <div class="step-labels" aria-hidden="true"><span>1%</span><span>3%</span><span>5%</span><span>10%</span><span>20%</span></div>
+        </div>
         <label class="setting"><input type="checkbox" data-setting="artworkVolume"><span><strong>Right-click volume control</strong><small>Hold right-click and scroll over artwork.</small></span></label>
       </section>
       <section id="visualizer" class="panel">

@@ -15,7 +15,11 @@ const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
   stepSlider.value = String(volumeSteps.indexOf(settings.volumeStep));
-  stepSlider.disabled = !settings.active;
+  const stepDisabled = !settings.active || !settings.artworkVolume;
+  stepSlider.disabled = stepDisabled;
+  const stepControl = document.getElementById("step-control");
+  if (stepDisabled) stepControl.title = !settings.active ? "Turn on Enhancer to adjust" : "Turn on right-click volume control to adjust";
+  else stepControl.removeAttribute("title");
   stepSlider.style.setProperty("--step-progress", (Number(stepSlider.value) * 25) + "%");
   stepSlider.setAttribute("aria-valuetext", settings.volumeStep + "%");
   document.getElementById("volume-step-value").textContent = settings.volumeStep + "%";
