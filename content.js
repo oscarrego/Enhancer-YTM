@@ -3,6 +3,9 @@
   const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
   defaults.volumeStyle = "classic";
   defaults.audioVisualizer = false;
+  defaults.visualizerAlignment = "center";
+  defaults.visualizerBars = 16;
+  defaults.visualizerBaseline = true;
   let settings = { ...defaults };
   let enabled = false;
   let overlay = null;
@@ -21,7 +24,8 @@
   let lastAudibleVolume = 50;
   let visualizerEnabled = false;
   let visualizerCanvas = null;
-  let visualizerHeights = new Float32Array(32);
+  let visualizerHeights = new Float32Array(0);
+  let visualizerConfig = "";
   let wheelVolumeRemainder = 0;
   let lastMeterWheel = 0;
   let lastMeterDirection = 0;
@@ -273,15 +277,24 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#f1f1f1";
-    for (let i = 0; i < 32; i++) {
-      const level = Math.max(0, Math.min(1, levels[i] || 0));
-      const target = 3 + Math.pow(level, .7) * 23;
+    const count = [12, 16, 20].includes(settings.visualizerBars) ? settings.visualizerBars : 16;
+    if (visualizerHeights.length !== count) visualizerHeights = new Float32Array(count);
+    const slot = (w - 4) / count, barWidth = Math.min(4, slot * .58);
+    const baseline = settings.visualizerBaseline ? 3 : 0;
+    for (let i = 0; i < count; i++) {
+      const start = Math.floor(i * levels.length / count);
+      const end = Math.max(start + 1, Math.floor((i + 1) * levels.length / count));
+      let level = 0;
+      for (let j = start; j < end; j++) level = Math.max(level, levels[j] || 0);
+      const target = Math.max(baseline, Math.pow(Math.min(1, level), .7) * 27);
       visualizerHeights[i] = levels.length ? visualizerHeights[i] + (target - visualizerHeights[i]) *
-        (target > visualizerHeights[i] ? .65 : .3) : 3;
-      const height = Math.max(3, visualizerHeights[i]);
-      const x = 1 + i * (w - 4) / 31;
+        (target > visualizerHeights[i] ? 1 : .2) : baseline;
+      const height = Math.max(baseline, visualizerHeights[i]);
+      if (height < .5) continue;
+      const x = 2 + i * slot + (slot - barWidth) / 2;
+      const y = settings.visualizerAlignment === "bottom" ? h - 3 - height : (h - height) / 2;
       ctx.beginPath();
-      ctx.roundRect(x, (h - height) / 2, 2, height, 1);
+      ctx.roundRect(x, y, barWidth, height, Math.min(barWidth / 2, height / 2));
       ctx.fill();
     }
   }
@@ -299,6 +312,7 @@
     if (!active) {
       visualizerCanvas?.remove();
       visualizerCanvas = null;
+      visualizerConfig = "";
       return;
     }
     const bar = document.querySelector("ytmusic-player-bar");
@@ -314,6 +328,11 @@
       drawVisualizer();
     } else if (time && time.nextElementSibling !== visualizerCanvas) {
       time.after(visualizerCanvas);
+    }
+    const config = [settings.visualizerAlignment, settings.visualizerBars, settings.visualizerBaseline].join(":");
+    if (config !== visualizerConfig) {
+      visualizerConfig = config;
+      drawVisualizer();
     }
   }
 
@@ -822,9 +841,13 @@
 
   function normalizeSettings(raw) {
     const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
+    if (!["center", "bottom"].includes(result.visualizerAlignment)) result.visualizerAlignment = "center";
+    if (![12, 16, 20].includes(result.visualizerBars)) result.visualizerBars = 16;
     if (!["classic", "bars", "dial"].includes(result.volumeStyle)) result.volumeStyle = "classic";
     if (![320, 400, 480].includes(result.miniSize)) result.miniSize = result.miniSize > 480 ? 480 : 400;
-    if (!["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
+    if (result.miniPosition === "top-center") result.miniPosition = "top-right";
+    if (result.miniPosition === "bottom-center") result.miniPosition = "bottom-right";
+    if (!["top-left", "top-right", "bottom-left", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
     result.downloadSite = typeof result.downloadSite === "string" ? result.downloadSite : "";
     return result;
   }
@@ -942,6 +965,10 @@
     const { host, button } = menuButton(bar);
     return host?.contains(target) || button?.contains(target) ? button : null;
   }
+  window.addEventListener("pointerdown", event => {
+    if (playerMenu && !playerMenu.contains(event.target) && !playerMenuTrigger(event.target)) closePlayerMenu();
+  }, true);
+  window.addEventListener("blur", closePlayerMenu);
   for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
     window.addEventListener(type, event => {
       if (settings.active && event.isTrusted && (playerMenuTrigger(event.target) || isPageToggle(event.target) || isPlayerBarBlank(event.target))) {

@@ -1,10 +1,21 @@
 const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniSize: 400, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
 defaults.volumeStyle = "classic";
 defaults.audioVisualizer = false;
+defaults.visualizerAlignment = "center";
+defaults.visualizerBars = 16;
+defaults.visualizerBaseline = true;
 const styleSelect = document.getElementById("volume-style");
+const visualizerSelects = [
+  [document.getElementById("visualizer-alignment"), "visualizerAlignment"],
+  [document.getElementById("visualizer-bars"), "visualizerBars"]
+];
 const switches = [...document.querySelectorAll("[data-setting]")];
 let settings = { ...defaults };
 function render() {
+  for (const [select, key] of visualizerSelects) {
+    select.value = String(settings[key]);
+    select.disabled = !settings.active;
+  }
   styleSelect.value = settings.volumeStyle;
   styleSelect.disabled = !settings.active;
   const power = document.getElementById("power");
@@ -24,9 +35,13 @@ function render() {
 }
 function normalizeSettings(raw) {
   const result = Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, raw?.[key] ?? value]));
+  if (!["center", "bottom"].includes(result.visualizerAlignment)) result.visualizerAlignment = "center";
+  if (![12, 16, 20].includes(result.visualizerBars)) result.visualizerBars = 16;
   if (!["classic", "bars", "dial"].includes(result.volumeStyle)) result.volumeStyle = "classic";
   if (![320, 400, 480].includes(result.miniSize)) result.miniSize = result.miniSize > 480 ? 480 : 400;
-  if (!["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
+  if (result.miniPosition === "top-center") result.miniPosition = "top-right";
+  if (result.miniPosition === "bottom-center") result.miniPosition = "bottom-right";
+  if (!["top-left", "top-right", "bottom-left", "bottom-right"].includes(result.miniPosition)) result.miniPosition = "bottom-right";
   result.downloadSite = typeof result.downloadSite === "string" ? result.downloadSite : "";
   return result;
 }
@@ -48,6 +63,10 @@ for (const input of switches) input.addEventListener("change", () => {
 });
 styleSelect.addEventListener("change", () => {
   settings.volumeStyle = styleSelect.value;
+  save();
+});
+for (const [select, key] of visualizerSelects) select.addEventListener("change", () => {
+  settings[key] = key === "visualizerBars" ? Number(select.value) : select.value;
   save();
 });
 function validDownloadSite(value) {
@@ -145,7 +164,11 @@ fileInput.addEventListener("change", async () => {
     if ([320, 400, 480].includes(data.settings.miniSize)) restored.miniSize = data.settings.miniSize;
     else if ([560, 640].includes(data.settings.miniSize)) restored.miniSize = 480;
     if (["classic", "bars", "dial"].includes(data.settings.volumeStyle)) restored.volumeStyle = data.settings.volumeStyle;
-    if (["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"].includes(data.settings.miniPosition)) restored.miniPosition = data.settings.miniPosition;
+    if (["center", "bottom"].includes(data.settings.visualizerAlignment)) restored.visualizerAlignment = data.settings.visualizerAlignment;
+    if ([12, 16, 20].includes(data.settings.visualizerBars)) restored.visualizerBars = data.settings.visualizerBars;
+    if (["top-left", "top-right", "bottom-left", "bottom-right"].includes(data.settings.miniPosition)) restored.miniPosition = data.settings.miniPosition;
+    else if (data.settings.miniPosition === "top-center") restored.miniPosition = "top-right";
+    else if (data.settings.miniPosition === "bottom-center") restored.miniPosition = "bottom-right";
     settings = restored;
     save();
     backupStatus.textContent = "Backup imported.";

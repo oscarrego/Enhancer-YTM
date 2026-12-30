@@ -366,7 +366,7 @@ html.ja-hide-likes ytmusic-player-bar [aria-label="Remove dislike"] {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 32px;
+  width: 30px;
   height: 40px;
   padding: 4px;
   margin: 0;
@@ -376,7 +376,7 @@ html.ja-hide-likes ytmusic-player-bar [aria-label="Remove dislike"] {
   color: #fff;
   cursor: pointer;
 }
-.ja-playlist-shortcut + ytmusic-menu-renderer { margin-left: -6px; }
+.ja-playlist-shortcut + ytmusic-menu-renderer { margin-left: -8px; }
 .ja-audio-visualizer {
   display: block;
   flex: 0 0 108px;
@@ -419,7 +419,6 @@ html.ja-hide-likes ytmusic-player-bar [aria-label="Remove dislike"] {
 }
 .ja-mini-card[data-position^="top-"] { top: 8px; bottom: auto; }
 .ja-mini-card[data-position$="-left"] { left: 8px; right: auto; }
-.ja-mini-card[data-position$="-center"] { left: 50%; right: auto; transform: translateX(-50%); }
 .ja-mini-card[data-position$="-right"] { right: 8px; left: auto; }
 .ja-mini-center {
   position: absolute;
@@ -668,22 +667,22 @@ html.ja-active ytmusic-player-bar .ja-native-volume-group:not(:has(.ja-native-vo
 .ja-volume-classic input:focus-visible::-webkit-slider-thumb { background: #ff6680; }
 
 .ja-volume-bars {
-  width: 100px;
+  width: 70px;
   height: 36px;
   cursor: pointer;
-  flex: 0 0 100px;
+  flex: 0 0 70px;
 }
 .ja-level-bars {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  gap: 2px;
   width: 100%;
   height: 27px;
   pointer-events: none;
 }
 .ja-level-bar {
   display: block;
-  flex: 0 0 3px;
+  flex: 0 0 4px;
   height: var(--bar-height);
   border-radius: 2px;
   background: #494a4e;

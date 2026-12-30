@@ -335,10 +335,10 @@ main { min-width: 0; width: 100%; }
   padding: 8px 10px;
   border: 0;
   border-radius: 7px;
-  background: #202124;
+  background: #34363a;
   color: inherit;
   font: inherit;
-  box-shadow: inset 0 1px 4px #0004;
+  box-shadow: inset 0 1px 3px #0002;
 }
 
 :root {

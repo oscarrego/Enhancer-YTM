@@ -10,7 +10,8 @@ A Chromium extension for customizing the YouTube Music player.
 
 | Enhancer off | Enhancer on |
 | --- | --- |
-| ![Enhancer off](assets/enhancer_off.png) | ![Enhancer on](assets/enhancer_on.png) |
+| ![Enhancer off, video playback](assets/enhancer_off.png) | ![Enhancer on, music artwork](assets/enhancer_on.png) |
+| ★ Video plays | ★ Music artwork only |
 
 ## Features
 
@@ -18,7 +19,7 @@ A Chromium extension for customizing the YouTube Music player.
 - **Blackout** replaces artwork with the Enhancer logo.
 - **Illustration visibility** hides avatars and other images.
 - **Cinema mode** hides the right panel.
-- **Miniplayer** offers three sizes and six positions.
+- **Miniplayer** offers three sizes and four corner positions.
 - **Quick Actions** provides repeat, shuffle and player shortcuts.
 - **Volume** offers classic, bar and dial styles.
 - **Audio Visualizer** shows audio-reactive bars beside the playback time.
@@ -34,5 +35,3 @@ A Chromium extension for customizing the YouTube Music player.
 3. Enable **Developer mode** and select **Load unpacked**.
 4. Select the folder containing `manifest.json`.
 5. Refresh [YouTube Music](https://music.youtube.com/).
-
-Developed by [Oscar](https://github.com/oscarrego).

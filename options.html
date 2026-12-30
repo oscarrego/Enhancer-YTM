@@ -26,13 +26,13 @@
 <div class="layout">
   <nav class="sidebar" aria-label="Settings sections">
     <a href="#player"><svg><use href="#i-player"/></svg>Player</a>
-    <a href="#images"><svg><use href="#i-images"/></svg>Illustration visibility</a>
-    <a href="#layout"><svg><use href="#i-layout"/></svg>Layout</a>
     <a href="#miniplayer"><svg><use href="#i-mini"/></svg>Miniplayer</a>
+    <a href="#layout"><svg><use href="#i-layout"/></svg>Layout</a>
+    <a href="#images"><svg><use href="#i-images"/></svg>Illustration visibility</a>
     <a href="#mouse"><svg><use href="#i-volume"/></svg>Volume</a>
     <a href="#visualizer"><svg><use href="#i-volume"/></svg>Audio Visualizer</a>
-    <a href="#quick-actions"><svg><use href="#i-player"/></svg>Quick Actions</a>
     <a href="#player-menu"><svg><use href="#i-layout"/></svg>Player menu</a>
+    <a href="#quick-actions"><svg><use href="#i-player"/></svg>Quick Actions</a>
     <a href="#downloads"><svg><use href="#i-download"/></svg>Override Download</a>
     <a href="#backup"><svg><use href="#i-backup"/></svg>Backup</a>
   </nav>
@@ -44,19 +44,6 @@
         <label class="setting"><input type="checkbox" data-setting="hideLikes"><span><strong>Hide like and dislike</strong><small>Hide like and dislike in the player.</small></span></label>
         <label class="setting"><input type="checkbox" data-setting="hidePlaylist"><span><strong>Hide save to playlist</strong><small>Hide the playlist shortcut.</small></span></label>
         <label class="setting"><input type="checkbox" data-setting="blackout"><span><strong>Blackout</strong><small>Show the Enhancer logo on black.</small></span></label>
-      </section>
-      <section id="images" class="panel">
-        <h2>Illustration visibility</h2>
-        <label class="setting"><input type="checkbox" data-setting="avatars"><span><strong>Avatars</strong><small>Hide profile pictures.</small></span></label>
-        <label class="setting"><input type="checkbox" data-setting="otherImages"><span><strong>Other images</strong><small>Hide thumbnails and banners.</small></span></label>
-      </section>
-      <section id="layout" class="panel">
-        <h2>Layout</h2>
-        <label class="setting"><input type="checkbox" data-setting="hidePanel"><span><strong>Cinema mode</strong><small>Hide the right panel.</small></span></label>
-      </section>
-      <section id="visualizer" class="panel">
-        <h2>Audio Visualizer</h2>
-        <label class="setting"><input type="checkbox" data-setting="audioVisualizer"><span><strong>Show audio visualizer</strong><small>Show live audio bars beside the playback time.</small></span></label>
       </section>
       <section id="miniplayer" class="panel">
         <h2>Miniplayer</h2>
@@ -70,12 +57,19 @@
         <label class="download-url-label" for="mini-position">Miniplayer position</label>
         <select id="mini-position" class="mini-select">
           <option value="top-left">Top left corner</option>
-          <option value="top-center">Top center</option>
           <option value="top-right">Top right corner</option>
           <option value="bottom-left">Bottom left corner</option>
-          <option value="bottom-center">Bottom center</option>
           <option value="bottom-right">Bottom right corner</option>
         </select>
+      </section>
+      <section id="layout" class="panel">
+        <h2>Layout</h2>
+        <label class="setting"><input type="checkbox" data-setting="hidePanel"><span><strong>Cinema mode</strong><small>Hide the right panel.</small></span></label>
+      </section>
+      <section id="images" class="panel">
+        <h2>Illustration visibility</h2>
+        <label class="setting"><input type="checkbox" data-setting="avatars"><span><strong>Avatars</strong><small>Hide profile pictures.</small></span></label>
+        <label class="setting"><input type="checkbox" data-setting="otherImages"><span><strong>Other images</strong><small>Hide thumbnails and banners.</small></span></label>
       </section>
       <section id="mouse" class="panel">
         <h2>Volume</h2>
@@ -87,9 +81,21 @@
         </select>
         <label class="setting"><input type="checkbox" data-setting="artworkVolume"><span><strong>Right-click volume control</strong><small>Hold right-click and scroll over artwork.</small></span></label>
       </section>
-      <section id="quick-actions" class="panel">
-        <h2>Quick Actions</h2>
-        <small>Right-click artwork for playback shortcuts.</small>
+      <section id="visualizer" class="panel">
+        <h2>Audio Visualizer</h2>
+        <label class="setting"><input type="checkbox" data-setting="audioVisualizer"><span><strong>Show audio visualizer</strong><small>Show live audio bars beside the playback time.</small></span></label>
+        <label class="download-url-label" for="visualizer-alignment">Bar alignment</label>
+        <select id="visualizer-alignment" class="mini-select">
+          <option value="center">Centered</option>
+          <option value="bottom">Bottom aligned</option>
+        </select>
+        <label class="download-url-label" for="visualizer-bars">Bar count</label>
+        <select id="visualizer-bars" class="mini-select">
+          <option value="12">12 bars</option>
+          <option value="16">16 bars</option>
+          <option value="20">20 bars</option>
+        </select>
+        <label class="setting"><input type="checkbox" data-setting="visualizerBaseline"><span><strong>Always show baseline</strong></span></label>
       </section>
       <section id="player-menu" class="panel">
         <h2>Player menu</h2>
@@ -109,6 +115,10 @@
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuDismiss"><span>Dismiss queue</span></label>
         <label class="setting compact-setting"><input type="checkbox" data-setting="menuStats"><span>Stats for nerds</span></label>
         </div>
+      </section>
+      <section id="quick-actions" class="panel">
+        <h2>Quick Actions</h2>
+        <small>Right-click artwork for playback shortcuts.</small>
       </section>
       <section id="downloads" class="panel">
         <h2>Override Download</h2>
