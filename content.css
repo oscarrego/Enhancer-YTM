@@ -411,7 +411,7 @@ html.ja-hide-likes ytmusic-player-bar [aria-label="Remove dislike"] {
   position: fixed;
   right: 8px;
   bottom: var(--ja-mini-bottom, 84px);
-  width: min(400px, calc(320px * var(--ja-mini-ratio, 1.7778)), calc(100vw - 16px), calc((100vh - 100px) * var(--ja-mini-ratio, 1.7778)));
+  width: min(300px, calc(240px * var(--ja-mini-ratio, 1.7778)), calc(100vw - 16px), calc((100vh - 100px) * var(--ja-mini-ratio, 1.7778)));
   transition: none !important;
   animation: none !important;
   aspect-ratio: var(--ja-mini-ratio, 1.7778);
