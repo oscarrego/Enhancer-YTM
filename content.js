@@ -1,12 +1,13 @@
 (() => {
   "use strict";
-  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: false, miniPosition: "bottom-right", miniAuto: false, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
+  const defaults = { active: true, onlyArtwork: true, avatars: false, otherImages: false, blackout: false, hidePanel: true, artworkVolume: true, hideLikes: true, hidePlaylist: true, miniPosition: "bottom-right", miniAuto: true, externalDownload: false, downloadSite: "", menuStartMix: false, menuPlayNext: false, menuAddQueue: true, menuLike: false, menuDownload: true, menuPlaylist: true, menuRemoveQueue: false, menuArtist: false, menuShare: true, menuReport: true, menuPin: false, menuDismiss: false, menuStats: false };
   defaults.volumeStyle = "classic";
-  defaults.audioVisualizer = false;
+  defaults.audioVisualizer = true;
   defaults.visualizerAlignment = "center";
   defaults.visualizerBars = 16;
   defaults.volumeStep = 5;
   let settings = { ...defaults };
+  let settingsReady = false;
   let enabled = false;
   let overlay = null;
   let picture = null;
@@ -415,6 +416,7 @@
   function setPlayerVolume(value) {
     const volume = Math.max(0, Math.min(100, Math.round(value)));
     renderVolume(volume);
+    rememberVolume(volume);
     document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: volume }));
   }
 
@@ -743,7 +745,7 @@
       card.appendChild(button);
     }
     card.appendChild(center);
-    corner("Close and stop playback", '<svg viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17" stroke-linecap="round"/></svg>', () => closeMiniPlayer(true), "right");
+    corner("Close and stop playback", '<svg viewBox="0 0 24 24"><path d="M8 8l8 8m0-8-8 8" stroke-linecap="round" stroke-width="2.3"/></svg>', () => closeMiniPlayer(true), "right");
     document.body.appendChild(card);
     miniCard = card;
     document.documentElement.classList.add("ja-custom-mini-visible");
@@ -757,6 +759,161 @@
       showArtworkMenu(event.clientX, event.clientY, true);
     });
     syncMiniPlayer();
+  }
+
+  function compactTitle(text) {
+    const words = text.trim().split(/\s+/);
+    const chars = Array.from(words.slice(0, 7).join(" "));
+    return words.length > 7 || chars.length > 25 ? chars.slice(0, 25).join("").trimEnd() + "..." : text.trim();
+  }
+
+  function ensureShortTitle() {
+    const source = document.querySelector("ytmusic-player-bar .content-info-wrapper .title");
+    for (const old of document.querySelectorAll(".ja-original-title")) {
+      if (old !== source || !settings.active) {
+        old.classList.remove("ja-original-title");
+        if (old.nextElementSibling?.classList.contains("ja-short-title")) old.nextElementSibling.remove();
+      }
+    }
+    if (!source || !settings.active) return;
+    const text = source.textContent.trim(), short = compactTitle(text);
+    let copy = source.nextElementSibling?.classList.contains("ja-short-title") ? source.nextElementSibling : null;
+    if (short === text) {
+      source.classList.remove("ja-original-title");
+      copy?.remove();
+      return;
+    }
+    if (!copy) {
+      copy = document.createElement("span");
+      copy.className = "ja-short-title";
+      source.after(copy);
+    }
+    source.classList.add("ja-original-title");
+    copy.style.font = getComputedStyle(source).font;
+    if (copy.textContent !== short) copy.textContent = short;
+    copy.title = text;
+  }
+
+  let savedVolume = null, volumeRestored = false, volumeSaveTimer = 0;
+  chrome.storage.local.get(["playbackVolume"], result => {
+    if (Number.isFinite(result.playbackVolume)) savedVolume = Math.max(0, Math.min(100, result.playbackVolume));
+    restoreVolume();
+  });
+  function rememberVolume(value) {
+    if (!settings.active || !Number.isFinite(value)) return;
+    savedVolume = Math.max(0, Math.min(100, Math.round(value)));
+    volumeRestored = true;
+    clearTimeout(volumeSaveTimer);
+    volumeSaveTimer = setTimeout(() => chrome.storage.local.set({ playbackVolume: savedVolume }), 400);
+  }
+  function restoreVolume() {
+    if (!settingsReady || !settings.active || volumeRestored || savedVolume === null ||
+        !document.querySelector("ytmusic-player-bar") || !currentMedia()) return;
+    volumeRestored = true;
+    document.dispatchEvent(new CustomEvent("eytm-volume-set", { detail: savedVolume }));
+  }
+  document.addEventListener("eytm-volume-user", event => rememberVolume(event.detail));
+
+  let playbackPrefs = null, playbackRestored = false, playbackRestoring = false;
+  let playbackSaveTimer = 0, playbackRetry = 0, playbackRetries = 0;
+  chrome.storage.local.get(["playbackPreferences"], result => {
+    playbackPrefs = result.playbackPreferences || {};
+    updatePlaybackPreferences();
+  });
+  function savePlaybackPreferences() {
+    if (!settings.active || !playbackRestored || playbackRestoring) return;
+    const loop = nativeControl("loop"), shuffle = nativeControl("shuffle");
+    if (!loop || !shuffle) return;
+    playbackPrefs = { repeat: repeatState(loop), shuffle: controlOn(shuffle, "shuffle") };
+    chrome.storage.local.set({ playbackPreferences: playbackPrefs });
+  }
+  function schedulePlaybackSave() {
+    clearTimeout(playbackSaveTimer);
+    playbackSaveTimer = setTimeout(savePlaybackPreferences, 350);
+  }
+  function updatePlaybackPreferences() {
+    if (!settingsReady || !settings.active || !playbackPrefs || playbackRestored || playbackRestoring) return;
+    if (!Object.keys(playbackPrefs).length) { playbackRestored = true; return; }
+    const loop = nativeControl("loop"), shuffle = nativeControl("shuffle");
+    if (!loop || !shuffle) {
+      if (document.querySelector("ytmusic-player-bar") && !playbackRetry && playbackRetries++ < 15)
+        playbackRetry = setTimeout(() => { playbackRetry = 0; updatePlaybackPreferences(); }, 2000);
+      return;
+    }
+    playbackRestoring = true;
+    (async () => {
+      try {
+        if (["off", "all", "one"].includes(playbackPrefs.repeat)) {
+          for (let i = 0; i < 3 && repeatState(nativeControl("loop")) !== playbackPrefs.repeat; i++) {
+            nativeControl("loop")?.click();
+            await new Promise(resolve => setTimeout(resolve, 200));
+          }
+        }
+        if (typeof playbackPrefs.shuffle === "boolean" && controlOn(nativeControl("shuffle"), "shuffle") !== playbackPrefs.shuffle)
+          nativeControl("shuffle")?.click();
+      } finally {
+        playbackRestoring = false;
+        playbackRestored = true;
+      }
+    })();
+  }
+  document.addEventListener("click", event => {
+    if (!event.isTrusted || !settings.active) return;
+    if (["loop", "shuffle"].some(kind => nativeControl(kind)?.contains(event.target))) schedulePlaybackSave();
+  }, true);
+
+  let upcoming = null, upcomingItem = null;
+  function removeUpcoming() {
+    upcoming?.remove();
+    upcoming = upcomingItem = null;
+  }
+  function updateUpcoming() {
+    const media = currentMedia();
+    if (!settings.active || miniCard || !nativePageOpen() || !media || media.paused ||
+        !Number.isFinite(media.duration) || media.duration - media.currentTime > 15 ||
+        media.duration - media.currentTime <= 0 || repeatState(nativeControl("loop")) === "one") {
+      removeUpcoming();
+      return;
+    }
+    const items = [...document.querySelectorAll("ytmusic-player-queue-item")];
+    const index = items.findIndex(item => item.hasAttribute("selected") ||
+      item.getAttribute("aria-current") === "true" || item.classList.contains("selected"));
+    const next = index >= 0 ? items[index + 1] : null;
+    if (!next) { removeUpcoming(); return; }
+    if (upcoming && upcomingItem === next) return;
+    removeUpcoming();
+    const title = next.querySelector(".title, .song-title")?.textContent?.trim();
+    if (!title) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ja-upcoming";
+    const image = next.querySelector("img");
+    if (image?.currentSrc || image?.src) {
+      const thumb = document.createElement("img");
+      thumb.alt = "";
+      thumb.src = image.currentSrc || image.src;
+      button.appendChild(thumb);
+    }
+    const text = document.createElement("span"), label = document.createElement("small");
+    label.textContent = "Up next";
+    text.append(label, document.createTextNode(compactTitle(title)));
+    button.appendChild(text);
+    button.addEventListener("click", () => {
+      const target = next.querySelector("a[href*='watch'], .play-button") || next;
+      target.click();
+      removeUpcoming();
+    });
+    const bar = document.querySelector("ytmusic-player-bar")?.getBoundingClientRect();
+    button.style.setProperty("--ja-upcoming-bottom", Math.max(12, bar ? innerHeight - bar.top + 12 : 100) + "px");
+    document.body.appendChild(button);
+    upcoming = button;
+    upcomingItem = next;
+  }
+  document.addEventListener("timeupdate", event => {
+    if (event.target instanceof HTMLMediaElement) updateUpcoming();
+  }, true);
+  for (const type of ["pause", "ended", "emptied"]) {
+    document.addEventListener(type, removeUpcoming, true);
   }
 
   function clearTrackInfo() {
@@ -1152,6 +1309,7 @@
                               : controlOn(current, kind) === want) break;
         }
         refresh();
+        if (toggle) schedulePlaybackSave();
       });
       menu.appendChild(button);
     }
@@ -1175,6 +1333,12 @@
     if (rightHeld && !rightScrolled && overArtwork(event)) showArtworkMenu(event.clientX, event.clientY);
     rightHeld = false;
   }, true);
+  document.addEventListener("click", event => {
+    if (artworkMenu && !artworkMenu.contains(event.target)) closeArtworkMenu();
+  }, true);
+  document.addEventListener("focusin", event => {
+    if (artworkMenu && !artworkMenu.contains(event.target)) closeArtworkMenu();
+  }, true);
   window.addEventListener("blur", () => { rightHeld = false; closeArtworkMenu(); });
   window.addEventListener("pointermove", event => {
     if (rightHeld && !(event.buttons & 2)) rightHeld = false;
@@ -1191,6 +1355,7 @@
     }
   }, true);
   document.addEventListener("contextmenu", event => {
+    if (artworkMenu && !artworkMenu.contains(event.target)) closeArtworkMenu();
     if (overArtwork(event)) event.preventDefault();
   }, true);
   document.addEventListener("wheel", event => {
@@ -1230,6 +1395,7 @@
       clearTrackInfo();
     }
     const classes = document.documentElement.classList;
+    document.dispatchEvent(new CustomEvent("eytm-leave-policy", { detail: settings.active }));
     classes.toggle("ja-active", settings.active);
     classes.toggle("ja-hide-avatars", settings.active && settings.avatars);
     classes.toggle("ja-hide-other", settings.active && settings.otherImages);
@@ -1248,6 +1414,10 @@
     ensurePlayerButton();
     ensurePlaylistShortcut();
     ensureTrackStats();
+    ensureShortTitle();
+    updatePlaybackPreferences();
+    restoreVolume();
+    updateUpcoming();
     syncMiniPlayer();
     if (!enabled || !document.body) { if (overlay) remove(); return; }
     preferSongPlayback();
@@ -1276,6 +1446,7 @@
   }
   chrome.storage.local.get(["settings"], result => {
     settings = normalizeSettings(result.settings);
+    settingsReady = true;
     applySettings();
   });
   chrome.storage.onChanged.addListener((changes, area) => {

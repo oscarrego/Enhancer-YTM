@@ -20,8 +20,10 @@ A Chromium extension for customizing the YouTube Music player.
 - **Illustration visibility** hides avatars and other images.
 - **Cinema mode** hides the right panel.
 - **Miniplayer** follows the artwork shape automatically and offers four corner positions.
+- **Up next** previews the next queued song in the expanded player during the final 15 seconds.
 - **Quick Actions** provides repeat, shuffle and player shortcuts.
 - **Volume** offers classic, bar and dial styles with adjustable scroll steps.
+- **Playback preferences** remember repeat, shuffle and volume between visits.
 - **Audio Visualizer** shows audio-reactive bars beside the playback time. The bars fade from YouTube red to soft pink.
 - **Player controls** can hide likes and the playlist shortcut.
 - **Player menu** lets you choose three-dot actions.

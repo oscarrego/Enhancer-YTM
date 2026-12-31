@@ -1,6 +1,13 @@
 (() => {
   "use strict";
 
+  // Respect the extension power switch. Suppress the site's leave confirmation
+  // on YouTube Music while Enhancer is active.
+  let skipLeaveConfirmation = false;
+  document.addEventListener("eytm-leave-policy", event => { skipLeaveConfirmation = event.detail === true; });
+  window.addEventListener("beforeunload", event => {
+    if (skipLeaveConfirmation) event.stopImmediatePropagation();
+  }, true);
   let pending = null;
   let pendingUntil = 0;
 
@@ -65,7 +72,11 @@
           !event.target.closest?.("ytmusic-player-bar")) return;
       if (event.target.closest("#volume-slider, #volume-icon, [aria-label*='mute' i], [aria-label*='volume' i]")) {
         pending = null;
-        setTimeout(report, 0);
+        setTimeout(() => {
+          report();
+          const value = readVolume();
+          if (Number.isFinite(value)) document.dispatchEvent(new CustomEvent("eytm-volume-user", { detail: value }));
+        }, 0);
       }
     }, true);
   }
