@@ -762,36 +762,40 @@
   }
 
   function compactTitle(text) {
-    const words = text.trim().split(/\s+/);
-    const chars = Array.from(words.slice(0, 7).join(" "));
-    return words.length > 7 || chars.length > 25 ? chars.slice(0, 25).join("").trimEnd() + "..." : text.trim();
+    const chars = Array.from(text.trim());
+    return chars.length > 40 ? chars.slice(0, 37).join("").trimEnd() + "..." : text.trim();
   }
 
   function ensureShortTitle() {
-    const source = document.querySelector("ytmusic-player-bar .content-info-wrapper .title");
+    const bar = document.querySelector("ytmusic-player-bar .content-info-wrapper");
+    const sources = settings.active && bar ? [...bar.querySelectorAll(".title, .subtitle, .byline")]
+      .filter(el => !el.parentElement?.closest(".title, .subtitle, .byline")) : [];
     for (const old of document.querySelectorAll(".ja-original-title")) {
-      if (old !== source || !settings.active) {
+      if (!sources.includes(old)) {
         old.classList.remove("ja-original-title");
         if (old.nextElementSibling?.classList.contains("ja-short-title")) old.nextElementSibling.remove();
       }
     }
-    if (!source || !settings.active) return;
-    const text = source.textContent.trim(), short = compactTitle(text);
-    let copy = source.nextElementSibling?.classList.contains("ja-short-title") ? source.nextElementSibling : null;
-    if (short === text) {
-      source.classList.remove("ja-original-title");
-      copy?.remove();
-      return;
+    for (const source of sources) {
+      const text = source.textContent.trim(), short = compactTitle(text);
+      let copy = source.nextElementSibling?.classList.contains("ja-short-title") ? source.nextElementSibling : null;
+      if (short === text) {
+        source.classList.remove("ja-original-title");
+        copy?.remove();
+        continue;
+      }
+      const style = getComputedStyle(source);
+      if (!copy) {
+        copy = document.createElement("span");
+        copy.className = "ja-short-title";
+        source.after(copy);
+      }
+      copy.style.font = style.font;
+      copy.style.color = style.color;
+      source.classList.add("ja-original-title");
+      if (copy.textContent !== short) copy.textContent = short;
+      copy.title = text;
     }
-    if (!copy) {
-      copy = document.createElement("span");
-      copy.className = "ja-short-title";
-      source.after(copy);
-    }
-    source.classList.add("ja-original-title");
-    copy.style.font = getComputedStyle(source).font;
-    if (copy.textContent !== short) copy.textContent = short;
-    copy.title = text;
   }
 
   let savedVolume = null, volumeRestored = false, volumeSaveTimer = 0;
@@ -887,20 +891,40 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "ja-upcoming";
+    const art = document.createElement("span");
+    art.className = "ja-upcoming-art";
+    art.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13a4 4 0 1 0 2 3V8l6 2V6z" fill="currentColor"/></svg>';
     const image = next.querySelector("img");
-    if (image?.currentSrc || image?.src) {
+    let queueArt = "";
+    const receiveArt = event => { if (typeof event.detail === "string") queueArt = event.detail; };
+    document.addEventListener("eytm-queue-art-result", receiveArt);
+    document.dispatchEvent(new CustomEvent("eytm-queue-art-get", { detail: index + 1 }));
+    document.removeEventListener("eytm-queue-art-result", receiveArt);
+    const src = queueArt || image?.currentSrc || image?.getAttribute("src") || image?.getAttribute("data-src");
+    if (src) {
       const thumb = document.createElement("img");
       thumb.alt = "";
-      thumb.src = image.currentSrc || image.src;
-      button.appendChild(thumb);
+      thumb.addEventListener("error", () => thumb.remove(), { once: true });
+      thumb.src = src;
+      art.appendChild(thumb);
     }
+    button.appendChild(art);
     const text = document.createElement("span"), label = document.createElement("small");
     label.textContent = "Up next";
     text.append(label, document.createTextNode(compactTitle(title)));
     button.appendChild(text);
     button.addEventListener("click", () => {
-      const target = next.querySelector("a[href*='watch'], .play-button") || next;
-      target.click();
+      let played = false;
+      const receive = event => { played = event.detail === true; };
+      document.addEventListener("eytm-play-next-result", receive);
+      document.dispatchEvent(new CustomEvent("eytm-play-next"));
+      document.removeEventListener("eytm-play-next-result", receive);
+      if (!played) {
+        const bar = document.querySelector("ytmusic-player-bar");
+        const nextControl = bar?.querySelector(".next-button, #next-button, [aria-label='Next'], [title='Next']");
+        const target = nextControl || next.querySelector("a[href*='watch'], #play-button, .play-button") || next;
+        target.click();
+      }
       removeUpcoming();
     });
     const bar = document.querySelector("ytmusic-player-bar")?.getBoundingClientRect();

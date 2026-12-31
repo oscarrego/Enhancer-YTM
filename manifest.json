@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Enhancer for YT Music",
-  "version": "1.9.35",
+  "version": "1.9.4",
   "description": "Show track artwork, toggle Enhancer in the player, and adjust volume over artwork.",
   "permissions": [
     "storage"
@@ -53,5 +53,5 @@
     "page": "options.html",
     "open_in_tab": true
   },
-  "homepage_url": "https://github.com/oscarrego/Enhancer-YTM"
+  "homepage_url": "https://github.com/oscarrego/Enhancer-Youtube-Music"
 }

@@ -20,6 +20,26 @@
     return candidates.find(api => typeof api?.setVolume === "function") || null;
   }
 
+  document.addEventListener("eytm-play-next", () => {
+    let played = false;
+    try {
+      const api = player();
+      if (typeof api?.nextVideo === "function") { api.nextVideo(); played = true; }
+    } catch (_) {}
+    document.dispatchEvent(new CustomEvent("eytm-play-next-result", { detail: played }));
+  });
+  document.addEventListener("eytm-queue-art-get", event => {
+    const item = document.querySelectorAll("ytmusic-player-queue-item")[Number(event.detail)];
+    const data = item?.data;
+    const thumbnails = data?.thumbnail?.thumbnails || data?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails ||
+      data?.musicThumbnailRenderer?.thumbnail?.thumbnails || [];
+    const id = data?.videoId || data?.playlistItemData?.videoId || data?.navigationEndpoint?.watchEndpoint?.videoId ||
+      data?.endpoint?.watchEndpoint?.videoId;
+    const art = [...thumbnails].reverse().find(image => typeof image.url === "string")?.url ||
+      (/^[\w-]{11}$/.test(id || "") ? "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg" : "");
+    document.dispatchEvent(new CustomEvent("eytm-queue-art-result", { detail: art || "" }));
+  });
+
   function media() {
     return document.querySelector("ytmusic-player video") || document.querySelector("video");
   }

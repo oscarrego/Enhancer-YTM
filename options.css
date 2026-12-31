@@ -406,3 +406,11 @@ main { padding: 26px; }
   main { padding: 14px; }
   .panel { margin-bottom: 16px; }
 }
+
+/* Raised surfaces with a soft lower edge. */
+.topbar, .sidebar, main {
+  box-shadow: 0 2px 4px #0005, 0 6px 14px #0003, inset 0 1px 1px #ffffff08;
+}
+.panel {
+  box-shadow: 0 2px 4px #0005, 0 5px 10px #0003, inset 0 1px 1px #ffffff0b;
+}
