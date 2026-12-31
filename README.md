@@ -1,4 +1,4 @@
-# Enhancer for YT Music
+# Enhancer for YouTube Music
 
 [![YouTube Music](https://img.shields.io/badge/YouTube%20Music-FF0033?logo=youtubemusic&logoColor=white)](https://music.youtube.com/)
 [![Chromium](https://img.shields.io/badge/Chromium-4285F4?logo=googlechrome&logoColor=white)](https://www.chromium.org/)
