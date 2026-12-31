@@ -761,6 +761,33 @@
     syncMiniPlayer();
   }
 
+  let observedPageOpen = null;
+  function reconcileNativeMini() {
+    const layout = document.querySelector("ytmusic-app-layout");
+    if (!layout) return;
+    const open = layout.hasAttribute("player-page-open");
+    const wasOpen = observedPageOpen;
+    observedPageOpen = open;
+    if (!settingsReady || !settings.active || wasOpen !== true || open) return;
+    const media = currentMedia();
+    if (!media || media.paused) return;
+    if (miniCard) {
+      miniAutomatic = false;
+      document.documentElement.classList.add("ja-mini-open");
+    } else openMiniPlayer();
+  }
+
+  // The YouTube Music logo navigates home independently of the player toggle.
+  // Show our card before that navigation can display the native floating video.
+  window.addEventListener("click", event => {
+    if (!settingsReady || !settings.active || !event.isTrusted || miniCard) return;
+    const path = event.composedPath();
+    const logo = path.some(node => node instanceof Element &&
+      node.matches("ytmusic-logo, ytmusic-nav-bar #logo, ytmusic-nav-bar .logo, ytmusic-nav-bar a[href='/'], ytmusic-nav-bar a[href='https://music.youtube.com/']"));
+    const media = currentMedia();
+    if (logo && media && (!media.paused || Number.isFinite(media.duration) && media.duration > 0)) openMiniPlayer();
+  }, true);
+
   function compactTitle(text) {
     const chars = Array.from(text.trim());
     return chars.length > 40 ? chars.slice(0, 37).join("").trimEnd() + "..." : text.trim();
@@ -1482,6 +1509,7 @@
   document.addEventListener("yt-navigate-finish", () => {
     watchPlayerBar();
     watchLayout();
+    reconcileNativeMini();
     if (miniCard) requestAnimationFrame(syncMiniPlayer);
     update();
   });
@@ -1518,12 +1546,14 @@
   watchPlayerBar();
   const layoutObserver = new MutationObserver(() => {
     watchPlayerBar();
+    reconcileNativeMini();
     schedulePosition();
   });
   function watchLayout() {
     const layout = document.querySelector("ytmusic-app-layout");
     if (layout && !watchedBars.has(layout)) {
       watchedBars.add(layout);
+      observedPageOpen = layout.hasAttribute("player-page-open");
       layoutObserver.observe(layout, { attributes: true, attributeFilter: ["player-page-open"] });
     }
   }

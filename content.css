@@ -767,3 +767,18 @@ html.ja-active ytmusic-player-bar .ja-native-volume-group:not(:has(.ja-native-vo
 .ja-upcoming small { display: block; color: #bcbcc0; font-size: 11px; margin-bottom: 3px; }
 @keyframes ja-up-next-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .ja-upcoming { animation: none; } }
+
+/* YouTube Music can float its own video when the header navigates home.
+   Keep its audio element alive, but hide the native mini surface. */
+html.ja-active ytmusic-miniplayer,
+html.ja-active ytmusic-mini-player,
+html.ja-active .ytp-miniplayer-ui,
+html.ja-active .ytp-miniplayer-scrim,
+html.ja-active .ytp-miniplayer-overlay,
+html.ja-active .html5-video-player.ytp-miniplayer-active,
+html.ja-active .html5-video-player.ytp-miniplayer-active *,
+html.ja-active ytmusic-app-layout:not([player-page-open]) ytmusic-player,
+html.ja-active ytmusic-app-layout:not([player-page-open]) ytmusic-player * {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
